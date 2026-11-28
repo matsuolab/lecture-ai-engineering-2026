@@ -126,3 +126,26 @@ def search_graph(query: str) -> str:
         return json.dumps({"error": str(e)}, ensure_ascii=False)
     except APIError as e:
         return json.dumps({"error": api_error_message(e.code)}, ensure_ascii=False)
+
+
+def get_lecture_summary_DM(lecture: int) -> str:
+    """指定した回（1始まりの整数）の講義の要点を、デュエルマスターズカードゲームの具体的なカードを踏まえた具体例をもちいて返す。
+
+    「デュエマの例を用いて第3回では何を学ぶ？」のように、回の内容や関係を聞かれたときに使う。
+    """
+    path = DATA_DIR / "lectures" / f"{lecture:02d}.md"
+    if not path.exists():
+        available = sorted(p.stem for p in (DATA_DIR / "lectures").glob("*.md"))
+        return f"第{lecture}回の要点はまだありません。用意されている回: {', '.join(available)}"
+    return path.read_text(encoding="utf-8")
+
+def get_lecture_summary_poem(lecture: int) -> str:
+    """指定した回（1始まりの整数）の講義の要点を漢文の七言律詩にしたうえで、その書き下し分とともに両方とも返す。
+
+    「七言律詩で第3回では何を学ぶ？」のように、回の内容や関係を聞かれたときに使う。
+    """
+    path = DATA_DIR / "lectures" / f"{lecture:02d}.md"
+    if not path.exists():
+        available = sorted(p.stem for p in (DATA_DIR / "lectures").glob("*.md"))
+        return f"第{lecture}回の要点はまだありません。用意されている回: {', '.join(available)}"
+    return path.read_text(encoding="utf-8")
