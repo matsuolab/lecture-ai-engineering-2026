@@ -29,6 +29,11 @@ server.tool()(tools.search_glossary)
 
 # TODO(宿題・基礎): get_lecture_summary も公開しよう
 
+# 宿題・実装: 復習クイズのツールを公開する
+server.tool()(tools.make_quiz)
+
+# TODO(宿題・基礎): get_lecture_summary も公開しよう
+
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="用語集 MCP サーバー")

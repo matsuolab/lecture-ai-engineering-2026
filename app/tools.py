@@ -126,3 +126,30 @@ def search_graph(query: str) -> str:
         return json.dumps({"error": str(e)}, ensure_ascii=False)
     except APIError as e:
         return json.dumps({"error": api_error_message(e.code)}, ensure_ascii=False)
+
+def make_quiz(lecture: int) -> str:
+    """指定した講義回の復習クイズを作成するための教材を返す。
+
+    「第2回のクイズを作って」のように、講義の復習問題を
+    求められたときに使う。
+    lectureには講義回を整数で指定する。
+    """
+    path = DATA_DIR / "lectures" / f"{lecture:02d}.md"
+
+    if lecture < 1 or not path.exists():
+        available = sorted(
+            p.stem for p in (DATA_DIR / "lectures").glob("*.md")
+        )
+        return (
+            f"第{lecture}回のクイズは作成できません。"
+            f"利用可能な講義回: {', '.join(available)}"
+        )
+
+    summary = get_lecture_summary(lecture)
+
+    return (
+        f"第{lecture}回の復習クイズを、"
+        "以下の講義内容に基づいて3問作成してください。\n"
+        "各問題には正解と簡単な解説を付けてください。\n\n"
+        f"{summary}"
+    )
