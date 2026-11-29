@@ -77,3 +77,19 @@ def get_lecture_summary(lecture: int) -> str:
         available = sorted(p.stem for p in (DATA_DIR / "lectures").glob("*.md"))
         return f"第{lecture}回の要点はまだありません。用意されている回: {', '.join(available)}"
     return path.read_text(encoding="utf-8")
+
+
+def _available_lectures() -> list[int]:
+    d = DATA_DIR / "lectures"
+    return sorted(int(x.stem) for x in d.glob("*.md") if x.stem.isdigit()) if d.exists() else []
+
+def make_quiz(lecture: int, num_questions: int = 3) -> str:
+    """指定した回の講義要点をもとにクイズ素材を返す。範囲外は案内メッセージを返す。"""
+    avail = _available_lectures()
+    if avail and lecture not in avail:
+        return f"範囲外: 第{lecture}回は存在しません。有効範囲は第{avail[0]}回〜第{avail[-1]}回です。"
+    if lecture < 1:
+        return f"範囲外: 講義回は1以上を指定してください（指定値: {lecture}）。"
+    if not 1 <= num_questions <= 10:
+        return f"範囲外: num_questions は 1〜10 で指定してください（指定値: {num_questions}）。"
+    return get_lecture_summary(lecture) + f"\n\n上記をもとに第{lecture}回のクイズを{num_questions}問作成してください。"
