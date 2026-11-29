@@ -5,12 +5,15 @@
 """
 
 import json
+import random
+from datetime import datetime
 from functools import cache
 from pathlib import Path
 
 from app.config import api_error_message
 
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
+LOG_DIR = Path(__file__).resolve().parent.parent / "learning_log"
 MAX_RESULTS = 3
 
 
@@ -80,6 +83,48 @@ def get_lecture_summary(lecture: int) -> str:
         return f"第{lecture}回の要点はまだありません。用意されている回: {', '.join(available)}"
     return path.read_text(encoding="utf-8")
 
+
+
+def make_quiz(lecture: int) -> str:
+    """指定した回の用語から1つを選び、確認問題と答えを返す。
+
+    「第2回の確認問題を出して」のように、復習用の問題を求められたときに使う。
+    lecture には第何回目の講義かを入れる。該当する用語がない場合は、何が不足しているかを
+    分かりやすく説明する。
+    """
+    glossary = load_glossary()
+    terms = [entry for entry in glossary if entry.get("lecture") == lecture]
+    if not terms:
+        available_lectures = sorted(
+            {entry["lecture"] for entry in glossary if isinstance(entry.get("lecture"), int)}
+        )
+        available = "、".join(f"第{number}回" for number in available_lectures)
+        if available:
+            return f"第{lecture}回の用語は用語集にありません。確認問題を作れる回: {available}。"
+        return "用語集に用語が登録されていないため、確認問題を作れません。"
+
+    picked = random.choice(terms)
+    return json.dumps(
+        {
+            "question": f"「{picked['term']}」の意味は？",
+            "answer": picked["definition"],
+        },
+        ensure_ascii=False,
+    )
+
+
+def save_learning_log(topic: str, note: str) -> str:
+    """学習の記録を learning_log/ に保存する。
+
+    保存は取り消しにくい操作なので、呼ぶ前に利用者の確認を必ず得ること。
+    """
+    LOG_DIR.mkdir(exist_ok=True)
+    path = LOG_DIR / f"{datetime.now():%Y%m%d_%H%M%S}.json"
+    path.write_text(
+        json.dumps({"topic": topic, "note": note}, ensure_ascii=False),
+        encoding="utf-8",
+    )
+    return f"保存しました: {path.name}"
 
 def search_materials(query: str) -> str:
     """第1〜3回の本講義資料を検索し、関連ページの本文・タイトル・ページ番号を返す。
