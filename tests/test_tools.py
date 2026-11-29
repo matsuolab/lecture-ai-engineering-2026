@@ -49,8 +49,9 @@ def test_make_quiz_uses_selected_lecture_terms():
     terms = {t["term"] for t in tools.load_glossary() if t["lecture"] == 2}
     assert term_name in terms
 
-    empty = json.loads(tools.make_quiz(99))
-    assert "第99回" in empty["question"]
+    unavailable = tools.make_quiz(99)
+    assert "第99回の用語は用語集にありません" in unavailable
+    assert "第1回、第2回、第3回" in unavailable
 
 
 def test_default_question_of_lecture1_is_answerable_from_glossary():

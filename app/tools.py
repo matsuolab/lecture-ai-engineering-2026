@@ -92,15 +92,16 @@ def make_quiz(lecture: int) -> str:
     lecture には第何回目の講義かを入れる。該当する用語がない場合は、何が不足しているかを
     分かりやすく説明する。
     """
-    terms = [entry for entry in load_glossary() if entry.get("lecture") == lecture]
+    glossary = load_glossary()
+    terms = [entry for entry in glossary if entry.get("lecture") == lecture]
     if not terms:
-        return json.dumps(
-            {
-                "question": f"第{lecture}回の用語は見つかりませんでした。",
-                "answer": "その回で扱う用語が用語集に登録されていません。",
-            },
-            ensure_ascii=False,
+        available_lectures = sorted(
+            {entry["lecture"] for entry in glossary if isinstance(entry.get("lecture"), int)}
         )
+        available = "、".join(f"第{number}回" for number in available_lectures)
+        if available:
+            return f"第{lecture}回の用語は用語集にありません。確認問題を作れる回: {available}。"
+        return "用語集に用語が登録されていないため、確認問題を作れません。"
 
     picked = random.choice(terms)
     return json.dumps(
