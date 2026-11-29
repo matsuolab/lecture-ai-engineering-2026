@@ -22,9 +22,9 @@ server = MCPServer(
     "aie2026-glossary",
     instructions="AIE2026（AIエンジニアリング実践講座）の用語集と各回の要点を提供する。",
 )
-
-# 第3回と同じ関数を、そのまま MCP のツールとして公開する。docstring と型ヒントが説明文になる
 server.tool()(tools.search_glossary)
+
+# TODO(宿題・基礎): get_lecture_summary も公開しよう
 server.tool()(tools.get_lecture_summary)
 
 # TODO(第5回 演習): tools.get_lecture_summary も公開しよう（上の1行と同じ書き方）
