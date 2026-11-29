@@ -16,7 +16,7 @@
       "documentationUrl": "https://aistudio.google.com/apikey"
     }
   },
-  "postCreateCommand": "pipx install uv && uv sync --frozen",
+  "postCreateCommand": "pipx install uv && uv sync --frozen && npm install -g @anthropic-ai/claude-code",
   "customizations": {
     "vscode": {
       "extensions": ["ms-python.python", "GitHub.copilot-chat"],
