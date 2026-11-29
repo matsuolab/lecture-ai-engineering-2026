@@ -440,6 +440,7 @@
       "aliases": ["解答ファイル"],
       "lecture": 1,
       "category": "講座",
+      "quiz_eligible": false,
       "definition": "AIE2026で各回の演習・宿題の結果を書くファイル。lectures/NN/answer.md にあり、取り組んだレベル・やったこと・結果・気づきを記入して、作業ブランチから自分のforkの main へPRを出して提出する。",
       "related": ["pull-request", "homework-levels"]
     },
