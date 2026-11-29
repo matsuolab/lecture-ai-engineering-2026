@@ -27,7 +27,31 @@ server = MCPServer(
 # 第3回と同じ関数を、そのまま MCP のツールとして公開する。docstring と型ヒントが説明文になる
 server.tool()(tools.search_glossary)
 
-# TODO(宿題・基礎): get_lecture_summary も公開しよう
+
+# 講義要約ツールの公開
+server.tool()(tools.get_lecture_summary)
+
+
+# AI Company：プロジェクト進捗管理ツール
+@server.tool()
+def get_project_status(project_name: str) -> str:
+    """指定されたプロジェクトの開発状況を取得する。"""
+
+    projects = {
+        "nowa": "MVP開発準備中：ログイン・投稿機能",
+        "ai-company": "AIエージェント開発中"
+    }
+
+    name = project_name.strip().lower().rstrip(".")
+
+    if name not in projects:
+        return (
+            f"エラー：プロジェクト '{project_name}' は存在しません。"
+            "利用可能なプロジェクト：nowa, ai-company"
+        )
+
+    return projects[name]
+
 
 
 def main() -> None:
