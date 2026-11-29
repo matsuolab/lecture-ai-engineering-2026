@@ -13,6 +13,7 @@ from app.config import api_error_message
 
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 MAX_RESULTS = 3
+MAX_LECTURE = 13
 
 
 @cache
@@ -83,14 +84,41 @@ def get_lecture_summary(lecture: int) -> str:
 
 
 def make_quiz(lecture: int) -> str:
-    """指定した回の用語から1つを選び、確認問題と答えを返す。
+    """用語集に用語がある回から1つ選び、確認問題と答えを返す。
 
     「第2回の確認問題を出して」のように、復習用の問題を求められた
     ときに使う。
     """
-    terms = [term for term in load_glossary() if term["lecture"] == lecture]
+    glossary = load_glossary()
+    quiz_terms = [
+        term
+        for term in glossary
+        if term.get("quiz_eligible", True)
+        and 1 <= term["lecture"] <= MAX_LECTURE
+    ]
+    available_lectures = sorted(
+        {term["lecture"] for term in quiz_terms}
+    )
+    available_text = "、".join(f"第{number}回" for number in available_lectures)
+    availability_message = (
+        f"確認問題を作成できるのは{available_text}です。"
+        if available_text
+        else "確認問題を作成できる講義はありません。"
+    )
+
+    if lecture < 1 or lecture > MAX_LECTURE:
+        return (
+            f"第{lecture}回の講義は存在しません。"
+            f"存在する講義は第1回~第{MAX_LECTURE}回です。"
+            f"{availability_message}"
+        )
+
+    terms = [term for term in quiz_terms if term["lecture"] == lecture]
     if not terms:
-        return f"第{lecture}回の用語が見つからないため、確認問題を作れません。"
+        return (
+            f"第{lecture}回は用語が見つからないため、確認問題を作成できません。"
+            f"{availability_message}"
+        )
 
     term = random.choice(terms)
     return json.dumps(

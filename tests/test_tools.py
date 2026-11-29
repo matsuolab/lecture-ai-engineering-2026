@@ -39,6 +39,54 @@ def test_lecture_summary():
     assert "まだありません" in tools.get_lecture_summary(99)
 
 
+def test_make_quiz_reports_no_terms_and_lists_available_lectures():
+    assert tools.make_quiz(8) == (
+        "第8回は用語が見つからないため、確認問題を作成できません。"
+        "確認問題を作成できるのは第1回、第2回、第3回、第4回、第6回です。"
+    )
+
+
+def test_make_quiz_uses_course_range_and_available_lectures():
+    assert tools.make_quiz(14) == (
+        "第14回の講義は存在しません。存在する講義は第1回~第13回です。"
+        "確認問題を作成できるのは第1回、第2回、第3回、第4回、第6回です。"
+    )
+
+
+def test_make_quiz_rejects_nonpositive_lecture():
+    assert tools.make_quiz(0) == (
+        "第0回の講義は存在しません。存在する講義は第1回~第13回です。"
+        "確認問題を作成できるのは第1回、第2回、第3回、第4回、第6回です。"
+    )
+
+
+def test_make_quiz_reports_no_terms_for_existing_lecture():
+    assert tools.make_quiz(5) == (
+        "第5回は用語が見つからないため、確認問題を作成できません。"
+        "確認問題を作成できるのは第1回、第2回、第3回、第4回、第6回です。"
+    )
+
+
+def test_make_quiz_accepts_lecture_13_even_without_terms():
+    assert tools.make_quiz(13).startswith("第13回は用語が見つからないため")
+
+
+def test_make_quiz_excludes_answer_file_term(monkeypatch):
+    monkeypatch.setattr(
+        tools.random,
+        "choice",
+        lambda terms: next(
+            (term for term in terms if term["id"] == "answer-md"),
+            terms[0],
+        ),
+    )
+
+    question = json.loads(tools.make_quiz(1))["question"]
+
+    assert question != "「answer.md」の意味は？"
+    assert json.loads(tools.search_glossary("answer.md"))[0]["term"] == "answer.md"
+
+
 def test_default_question_of_lecture1_is_answerable_from_glossary():
     """第1回の既定の質問（app.ask）は、第3回のエージェントが用語集で正しく答えられること。"""
     from app.ask import DEFAULT_QUESTION
