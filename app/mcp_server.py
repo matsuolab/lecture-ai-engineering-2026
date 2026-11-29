@@ -13,10 +13,13 @@
 """
 
 import argparse
+from pathlib import Path
 
 from mcp.server.mcpserver import MCPServer
 
 from app import tools
+
+DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 
 # サーバーの名前と説明。クライアントに表示される（設定ファイル側のキー "glossary" とは別物）
 server = MCPServer(
@@ -28,6 +31,45 @@ server = MCPServer(
 server.tool()(tools.search_glossary)
 
 # TODO(宿題・基礎): get_lecture_summary も公開しよう
+server.tool()(tools.get_lecture_summary)
+
+
+@server.tool()
+def make_quiz(lecture: int, num_questions: int = 3) -> str:
+    """指定した回の講義要点をもとにクイズ問題を作成する。
+
+    Args:
+        lecture: クイズを出題する回の番号（1以上の整数）。
+        num_questions: 出題数（1〜5の整数、既定は3）。
+    """
+    lectures_dir = DATA_DIR / "lectures"
+    available_nums = sorted(
+        int(p.stem)
+        for p in lectures_dir.glob("*.md")
+        if p.stem.isdigit()
+    )
+
+    if lecture not in available_nums:
+        avail_str = ", ".join(f"第{n}回" for n in available_nums) if available_nums else "なし"
+        return (
+            f"第{lecture}回は対象範囲外です（存在しないか、まだ用意されていません）。"
+            f"現在利用できる回: {avail_str}。"
+        )
+
+    if not (1 <= num_questions <= 5):
+        return (
+            f"問題数 {num_questions} は対象範囲外です。"
+            "1〜5の範囲で指定してください。"
+        )
+
+    summary_path = lectures_dir / f"{lecture:02d}.md"
+    summary_text = summary_path.read_text(encoding="utf-8")
+
+    return (
+        f"第{lecture}回のクイズ作成用データ（出題数: {num_questions}問）を取得しました。\n"
+        f"以下の要点を踏まえて、{num_questions}問の選択式または記述式クイズを作成してください。\n\n"
+        f"{summary_text}"
+    )
 
 
 def main() -> None:
