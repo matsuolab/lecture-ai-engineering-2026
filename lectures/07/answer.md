@@ -4,23 +4,74 @@
 
 <!-- アカウント ID・メールアドレス・トークン・パスワード・画面の URL は書かないでください。`aws sts get-caller-identity` の `Arn` にはメールアドレスが含まれるので貼りません。plan は、problem.md の STEP 3 の手順 5 のコマンド（`terraform show -no-color day7.tfplan | sed ...`）の結果から貼ります。終わらなかった STEP は、空欄のままでかまいません。 -->
 
-- STEP 3 の plan の最後の行：
+- STEP 3 の plan の最後の行：Plan: 36 to add, 0 to change, 0 to destroy.
 - STEP 3 の plan のうち、`aws_lambda_function.chat` のブロック（`# aws_lambda_function.chat will be created` の行から、対応する `}` まで）：
 
 ```text
+  # aws_lambda_function.chat will be created
+  + resource "aws_lambda_function" "chat" {
+      + architectures                  = (known after apply)
+      + arn                            = (known after apply)
+      + code_sha256                    = (known after apply)
+      + filename                       = "./.build/chat_lambda.zip"
+      + function_name                  = "simplechat-chat"
+      + handler                        = "index.lambda_handler"
+      + id                             = (known after apply)
+      + invoke_arn                     = (known after apply)
+      + last_modified                  = (known after apply)
+      + memory_size                    = 128
+      + package_type                   = "Zip"
+      + publish                        = false
+      + qualified_arn                  = (known after apply)
+      + qualified_invoke_arn           = (known after apply)
+      + region                         = "us-east-1"
+      + reserved_concurrent_executions = -1
+      + response_streaming_invoke_arn  = (known after apply)
+      + role                           = (known after apply)
+      + runtime                        = "python3.14"
+      + signing_job_arn                = (known after apply)
+      + signing_profile_version_arn    = (known after apply)
+      + skip_destroy                   = false
+      + source_code_hash               = "97za2F2JQ5p2DkQFhVZZKgsRebHPG5rElraaqnXIPoM="
+      + source_code_size               = (known after apply)
+      + tags_all                       = {
+          + "Environment" = "Dev"
+          + "ManagedBy"   = "Terraform"
+          + "Project"     = "simplechat"
+        }
+      + timeout                        = 30
+      + version                        = (known after apply)
 
+      + environment {
+          + variables = {
+              + "MODEL_ID"                = "us.amazon.nova-lite-v1:0"
+              + "SHARED_BEDROCK_ROLE_ARN" = "arn:aws:iam::<ACCOUNT_ID>:role/simplechat-shared-bedrock"
+            }
+        }
+
+      + ephemeral_storage (known after apply)
+
+      + logging_config (known after apply)
+
+      + tracing_config (known after apply)
+    }
 ```
 
-- STEP 4 の apply の最後の行：
-- STEP 4 の `cloudfront_distribution_id`：
-- STEP 5 のログイン前の API の結果（`curl` の 1 行目）：
+- STEP 4 の apply の最後の行：Apply complete! Resources: 36 added, 0 changed, 0 destroyed.
+- STEP 4 の `cloudfront_distribution_id`：E2GSIRHM24Q7W1
+- STEP 5 のログイン前の API の結果（`curl` の 1 行目）：HTTP/2 401 
 - STEP 5 の Lambda のログ（STEP 5 の手順 7 のコマンドで表示された行）：
 
 ```text
-
+2026-11-30T12:16:07.791000+00:00 2026/11/30/[$LATEST]4aebeebfd6034bbf95313111ee615f25 Using model: us.amazon.nova-lite-v1:0
+2026-11-30T12:16:08.646000+00:00 2026/11/30/[$LATEST]4aebeebfd6034bbf95313111ee615f25 Bedrock response: {"output": {"message": {"content": [{"text": "こんにちは！今日はどのようなお手伝いが必要でしょうか？何か質問や話したいことがありましたら、どうぞお知らせください。元気に過ごせていますか？"}], "role": "assistant"}}, "stopReason": "end_turn", "usage": {"inputTokens": 2, "outputTokens": 37, "totalTokens": 39, "cacheReadInputTokenCount": 0, "cacheWriteInputTokenCount": 0}}
+2026-11-30T12:16:08.648000+00:00 2026/11/30/[$LATEST]4aebeebfd6034bbf95313111ee615f25 REPORT RequestId: fae399a8-5262-445b-aac5-81456e064303  Duration: 2854.96 ms    Billed Duration: 3274 ms        Memory Size: 128 MB     Max Memory Used: 90 MB  Init Duration: 418.07 ms
+2026-11-30T12:16:22.848000+00:00 2026/11/30/[$LATEST]4aebeebfd6034bbf95313111ee615f25 Using model: us.amazon.nova-lite-v1:0
+2026-11-30T12:16:23.831000+00:00 2026/11/30/[$LATEST]4aebeebfd6034bbf95313111ee615f25 Bedrock response: {"output": {"message": {"content": [{"text": "私はプログラムなので感情はありませんが、お手伝いができることを嬉しく思います！あなたの元気な姿勢、素晴らしいです。今日は何か特別な計画や興味のある話題がありますか？例えば、新しい趣味、旅行先、本や映画などについて語り合っても楽しいかもしれませんね。"}], "role": "assistant"}}, "stopReason": "end_turn", "usage": {"inputTokens": 53, "outputTokens": 70, "totalTokens": 123, "cacheReadInputTokenCount": 0, "cacheWriteInputTokenCount": 0}}
+2026-11-30T12:16:23.833000+00:00 2026/11/30/[$LATEST]4aebeebfd6034bbf95313111ee615f25 REPORT RequestId: b6e9d434-88ba-4fbe-a47b-f8b6be7ee78b  Duration: 985.24 ms     Billed Duration: 986 ms Memory Size: 128 MB     Max Memory Used: 90 MB
 ```
 
-- 気づき・疑問：
+- 気づき・疑問：単純に使用するだけなら問題ないが、どこまで理解しながら実行するかが難しい。
 
 ## 宿題
 
