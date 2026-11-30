@@ -29,7 +29,7 @@
   "postCreateCommand": "pipx install uv && uv sync --frozen",
   "customizations": {
     "vscode": {
-      "extensions": ["ms-python.python", "GitHub.copilot-chat", "hashicorp.terraform"],
+      "extensions": ["ms-python.python", "GitHub.copilot-chat", "hashicorp.terraform", "anthropic.claude-code"],
       "settings": {
         "python.defaultInterpreterPath": "${containerWorkspaceFolder}/.venv/bin/python"
       }
