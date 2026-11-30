@@ -9,7 +9,12 @@
 
 ## 宿題
 
-- 取り組んだレベル：基礎 / 実装 / 発展
-- やったこと：
+- 取り組んだレベル：基礎
+- やったこと：ツールの追加。実行の確認。
 - 結果：
+glossary_get_lecture_summary
+[tool call]   glossary_get_lecture_summary({'lecture': 2})
+
 - 気づき・疑問：
+MCPサーバ側の変更のみで、エージェントができることが変わった。
+uv run pytest -q では1件FAILEDとなったがCoplilotに確認したところ、test_build_rag_index.pyでRAG_TOP_Kが1に設定されていたことのようだが、十分に理解できなかった。
