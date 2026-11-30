@@ -7,6 +7,9 @@
 import json
 from functools import cache
 from pathlib import Path
+
+from app.config import api_error_message
+
 from datetime import datetime
 
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
@@ -79,27 +82,72 @@ def get_lecture_summary(lecture: int) -> str:
         return f"第{lecture}回の要点はまだありません。用意されている回: {', '.join(available)}"
     return path.read_text(encoding="utf-8")
 
-def make_quiz(lecture: int) -> str:
-    """指定した回の用語から 1つを選び、確認問題と答えを返す。
-    「第2回の確認問題を出して」のように、復習用の問題を求められたときに使う。
+
+def search_materials(query: str) -> str:
+    """第1〜3回の本講義資料を検索し、関連ページの本文・タイトル・ページ番号を返す。
+
+    queryに調べたい内容を指定する。
     """
-    # 1. load_glossary() から lecture が一致する用語を集める
+    from google.genai.errors import APIError
+    import sqlite3
+    from app.retrieval import search
+
+    try:
+        return json.dumps({"results": search(query)}, ensure_ascii=False)
+    except (ValueError, FileNotFoundError, sqlite3.Error) as e:
+        return json.dumps({"error": str(e), "results": []}, ensure_ascii=False)
+    except APIError as e:
+        return json.dumps({"error": api_error_message(e.code), "results": []}, ensure_ascii=False)
+
+
+def browse_tree(node_id: str | None = None) -> str:
+    """目次とページの先頭文を返す。ページIDを指定すると全文を返す。
+
+    最初はnode_idを省略する。続いて返されたIDを指定して目次をたどる。
+    """
+    from app.retrieval import browse_tree as browse
+
+    try:
+        return json.dumps(browse(node_id), ensure_ascii=False)
+    except (ValueError, OSError) as e:
+        return json.dumps({"error": str(e)}, ensure_ascii=False)
+
+
+def search_graph(query: str) -> str:
+    """資料を検索し、前後ページ・共通用語をたどって関連ページの本文と引用情報を返す。
+
+    queryに調べたい内容を指定する。
+    """
+    import sqlite3
+    from google.genai.errors import APIError
+    from app.retrieval import search_graph as search
+
+    try:
+        return json.dumps(search(query), ensure_ascii=False)
+    except (ValueError, OSError, sqlite3.Error) as e:
+        return json.dumps({"error": str(e)}, ensure_ascii=False)
+    except APIError as e:
+        return json.dumps({"error": api_error_message(e.code)}, ensure_ascii=False)
+
+def make_quiz(lecture: int) -> str:
+    """指定した回の用語から 1つを選び、確認問題と答えを返す。"""
     terms = [
-    term for term in load_glossary()
-    if term["lecture"] == lecture]
+        term for term in load_glossary()
+        if term["lecture"] == lecture
+    ]
     if not terms:
         return f"第{lecture}回の用語が見つからないため、確認問題を作れません。"
-    # 2. 1 つ選ぶ（random.choice ）
+
     import random
     term = random.choice(terms)
-    # 3. 問題と答えを文字列で返す（ json.dumps など）
+
     return json.dumps(
         {
             "question": f"次の説明に当てはまる用語は何ですか？\n{term['definition']}",
             "answer": term["term"],
         },
-        ensure_ascii=False,)
-
+        ensure_ascii=False,
+    )
 
 
 LEARNING_LOG_DIR = Path(__file__).resolve().parent.parent / "learning_log"
