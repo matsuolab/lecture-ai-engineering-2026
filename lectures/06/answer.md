@@ -1,20 +1,29 @@
-# 第6回 解答
+# Lecture 6 – Answers
 
-## 演習
+## Exercise
 
-<!-- [tool call] の行は、表示された行をそのまま貼り付けてください。終わらなかった STEP は、空欄のままでかまいません。 -->
+- **STEP 1 – Name of the tool:**
 
-- STEP 1 のツールの名前：
-- STEP 2 の [tool call]：
-- STEP 3 の [tool call]：
-- STEP 4 の [tool call]：
-- 気づき・疑問：
+  `glossary_search_glossary`
 
-## 宿題
+- **STEP 2 – [tool call]:**
 
-<!-- 基礎・実装・発展のどれか1つに取り組めば完了です。 -->
+  ```text
+  [tool call] glossary_search_glossary({'query': '3 levels'})
+  ```
 
-- 取り組んだレベル：基礎 / 実装 / 発展
-- やったこと：
-- 結果：
-- 気づき・疑問：
+- **STEP 3 – [tool call]:**
+
+  ```text
+  [tool call] fetch_fetch({'url': 'https://modelcontextprotocol.io/'})
+  ```
+
+- **STEP 4 – [tool call]:**
+
+  ```text
+  [tool call]   aws_aws___search_documentation({'topics': ['general'], 'search_phrase': 'Amazon S3 versioning'})
+  ```
+
+- **Observations and Questions:**
+
+  I learned how the Model Context Protocol (MCP) allows AI agents to connect to different tools and external services. I successfully used a glossary server, a Fetch server, and an externally hosted AWS MCP server. I also learned how an AI agent can search documentation, retrieve information from external sources, and generate responses based on the results.
