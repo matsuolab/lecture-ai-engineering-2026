@@ -118,7 +118,7 @@ REPORT RequestId: [実際のRequestId] Duration: 5776.06 ms Billed Duration: 612
     - 月間利用回数：20,000回（100人 × 1日10回 × 20日）
     - 月額料金：約 $2.65
 
-    ※ 今回の実測値を毎回の平均値と仮定した概算。
+    ※ 今回の実測値を毎回の平均値と仮定した概算。  
     ※ Lambda、API Gateway、CloudFront、S3、CloudWatch Logsなどの料金は含まない。
 - AI ツールを使った箇所と、自分で確かめた範囲：
   - AIツールは、TerraformやAWSの設定内容の理解、コマンドの実行方法、CloudWatch Logsの読み方、AWSリソースの役割の整理に利用した。
