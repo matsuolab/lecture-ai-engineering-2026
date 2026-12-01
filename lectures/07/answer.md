@@ -222,3 +222,66 @@ Using model: us.amazon.nova-lite-v1:0
 ```
 
 以上より、TerraformによってLambdaのモデル設定を変更し、既存の構成を維持したまま再デプロイと復元が可能であることを確認した。
+
+### 発展1
+
+**目的**
+
+AWS LambdaからAmazon Bedrock以外のLLM APIを利用できることを確認するため、Google Gemini APIへの接続を実装した。
+
+**実装内容**
+
+- Gemini APIの`gemini-3.5-flash-lite`に直接接続し、HTTP 200と正常な回答を確認した。
+- Gemini APIキーをAWS Secrets Managerに保存した。
+- `gemini_client.py`を作成し、会話履歴の変換、API呼び出し、レスポンス解析を実装した。
+- `index.py`に`LLM_PROVIDER`による接続先の切り替えを追加した。
+- TerraformでLambdaの環境変数とSecrets Managerの読み取り権限を設定した。
+
+**Terraformの変更結果**
+
+```text
+Plan: 1 to add, 1 to change, 0 to destroy.
+Apply complete! Resources: 1 added, 1 changed, 0 destroyed.
+```
+
+**動作確認**
+
+質問：
+
+> Explain the difference between machine learning and deep learning in three sentences.
+
+Gemini APIから3文の回答を取得し、ブラウザで正常に表示できた。
+
+CloudWatch Logs：
+
+```text
+Using provider: Gemini
+Using model: gemini-3.5-flash-lite
+Gemini response received successfully
+```
+
+**復元と後片付け**
+
+`LLM_PROVIDER`を`bedrock`へ戻して再デプロイした。
+
+```text
+Apply complete! Resources: 0 added, 1 changed, 0 destroyed.
+Using model: us.amazon.nova-lite-v1:0
+```
+
+Gemini専用のIAM権限と環境変数を削除した。
+
+```text
+Apply complete! Resources: 0 added, 1 changed, 1 destroyed.
+No changes. Your infrastructure matches the configuration.
+```
+
+Gemini対応のPythonコードは残し、AWS環境はBedrockを使用する状態に復元した。
+
+**考察**
+
+BedrockとGeminiでは認証方法やAPIのリクエスト・レスポンス形式が異なるため、接続先を変更するには単なるモデルIDの変更以上の対応が必要だった。
+
+一方、Lambdaからフロントエンドへ返すJSON形式を統一することで、チャット画面を変更せずに異なるLLMを利用できた。
+
+また、Secrets Managerを利用することで、APIキーをソースコードやTerraformの状態ファイルに直接保存せずに運用できた。

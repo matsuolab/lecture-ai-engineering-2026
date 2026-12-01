@@ -85,8 +85,10 @@ resource "aws_lambda_function" "chat" {
     variables = {
       MODEL_ID                = var.model_id
       SHARED_BEDROCK_ROLE_ARN = var.shared_bedrock_role_arn
+      LLM_PROVIDER            = "bedrock"
     }
   }
+
 
   depends_on = [
     aws_iam_role_policy_attachment.chat_lambda_basic,
