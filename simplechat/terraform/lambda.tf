@@ -72,11 +72,11 @@ data "archive_file" "chat_lambda" {
 resource "aws_lambda_function" "chat" {
   function_name = local.chat_function_name
   role          = aws_iam_role.chat_lambda.arn
-
-  runtime     = "python3.14"
-  handler     = "index.lambda_handler"
-  timeout     = var.lambda_timeout_seconds
-  memory_size = 128
+  publish       = true
+  runtime       = "python3.14"
+  handler       = "index.lambda_handler"
+  timeout       = var.lambda_timeout_seconds
+  memory_size   = 128
 
   filename         = data.archive_file.chat_lambda.output_path
   source_code_hash = data.archive_file.chat_lambda.output_base64sha256
@@ -86,6 +86,7 @@ resource "aws_lambda_function" "chat" {
       MODEL_ID                = var.model_id
       SHARED_BEDROCK_ROLE_ARN = var.shared_bedrock_role_arn
       LLM_PROVIDER            = "bedrock"
+      DEPLOY_COLOR            = "green"
     }
   }
 
