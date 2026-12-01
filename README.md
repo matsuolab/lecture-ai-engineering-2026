@@ -14,6 +14,7 @@ AIエンジニアリング実践講座（AIE2026）の演習と宿題で使う�
 | GitHub Copilot（Free でよい） | コードの補完とチャット | Free は補完・チャットの回数に月の上限があります |
 | Gemini API（Google AI Studio の無料枠） | LLM の呼び出し。**個人**の Google アカウントでキーを発行し、Codespaces secret `GEMINI_API_KEY` で渡します | 無料枠には 1 分あたり・1 日あたりの上限があります（下の「前提と制約」） |
 | Google Colab（T4 GPU、無料枠） | 第2回の LoRA 学習だけに使います | GPU の利用時間に上限があります。終わったらランタイムを削除してください |
+| AWS アカウント（運営が配布） | 第7回のデプロイに使います。`aws sso login` でログインします | 作ったリソースには料金がかかります。**演習・宿題が終わったら片付けてください**（Codespaces を止めても AWS の料金は止まりません） |
 
 自分の PC で動かす場合は、Python 3.12 と [uv](https://docs.astral.sh/uv/) を入れて `uv sync --frozen` を実行し、環境変数 `GEMINI_API_KEY` を設定してください。
 
@@ -54,11 +55,38 @@ uv run python -m scripts.build_rag_index
 
 同じ実験用DBを再作成する場合は、作成コマンドに `--rebuild` を付けます。同梱DBに戻すときは `unset AIE_RAG_DB` を実行します。Treeモード（`--tree`）と全文投入（`--full-context`）には検索DBは不要です。
 
+## 第7回：チャットアプリを AWS にデプロイする
+
+演習・宿題の手順は [lectures/07/problem.md](lectures/07/problem.md)、結果の記入先は [lectures/07/answer.md](lectures/07/answer.md) です。
+
+[simplechat/](simplechat/) の、Amazon Bedrock を使うチャットアプリを、Terraform で自分の AWS アカウントにデプロイします。Terraform と AWS CLI は Codespaces に入っています（第7回の更新を取り込んだあと、Codespace の Rebuild Container が必要です）。
+
+```bash
+aws sts get-caller-identity                 # 実行先の確認
+./simplechat/scripts/setup-state-bucket.sh  # state を保存する S3 バケットの作成
+cd simplechat/terraform
+terraform init -backend-config=backend.hcl
+terraform plan -out=day7.tfplan
+```
+
+アプリの構成とコマンドの一覧は [simplechat/README.md](simplechat/README.md) にあります。
+
+## 第8回：変更を記録し、品質ゲートで止める
+
+演習・宿題の手順は [lectures/08/problem.md](lectures/08/problem.md)、結果の記入先は [lectures/08/answer.md](lectures/08/answer.md) です。
+
+品質ゲート（`app/gate.py`）は、テスト（段階0）と、退行ケースでの回答の判定（段階1）を順に走らせ、結果を MLflow に run として記録します。MLflow は `uv run --with` で一時的に足して動かします。
+
+```bash
+uv run --with mlflow==3.18.0 python -m app.gate          # 段階0 → 段階1。結果を記録する
+uv run python -m app.gate --stage 0                      # 段階0だけ（APIキー不要）
+uv run --with mlflow==3.18.0 mlflow server --backend-store-uri sqlite:///.cache/mlflow/mlflow.db --port 5000
+```
+
 ## 構成
 
 ```
-.devcontainer/   Codespaces の環境定義（Python 3.12、uv、Node.js。起動時に uv sync --frozen）
-.github/workflows/test.yml  PR ごとにテストを実行（fork では Actions タブで有効化が必要）
+.devcontainer/   Codespaces の環境定義（Python 3.12、uv、Node.js、Terraform、AWS CLI。起動時に uv sync --frozen）
 app/
   config.py      モデル名とAPIキーの読み込み
   ask.py         第1回：LLMに質問する
@@ -69,10 +97,11 @@ app/
   mcp_server.py  第6回：用語集を公開する MCP サーバー
   mcp_agent.py   第6回：MCP サーバーのツールを使うエージェント（MCP クライアント）
   mcp_servers.json 第6回：使う MCP サーバーの設定（mcpServers 形式）
+  gate.py        第8回：品質ゲート（段階0・段階1）と、MLflow への記録
 data/
   glossary.json  講座の用語集
   lectures/      各回の要点
-  eval/          第4回：評価セット（lec04_cases.jsonl）と採点の基準（rubric.md）
+  eval/          第4回：評価セット（lec04_cases.jsonl）と採点の基準（rubric.md）。第8回：退行ケース（lec08_regression.jsonl）、ゲートの設定（lec08_gate.json）、ベースライン（lec08_baseline.json）
   rag_data/      第5回：講義資料本文（lectures.json）、目次（tree.json）、ページ・用語の関係（graph.json）、検索DB（index.sqlite3）
 tools/
   annotate.py    第4回：評価セットにラベルを付ける画面（Streamlit。uv run --with で一時的に足して動かす）
@@ -80,10 +109,16 @@ tools/
 lectures/NN/
   problem.md     その回の演習と宿題
   answer.md      あなたが記入して提出するファイル
+  （08/gate.yml  第8回 宿題の発展：GitHub Actions でゲートを走らせる設定の雛形）
 notebooks/       第2回：Google Colab で動かす LoRA のノートブック（lora_format_tuning.ipynb）
 scripts/
   build_rag_index.py 第5回：教材を埋め込み、検索DBを作成する
   make_sft_dataset.py 第2回：学習データの準備
+simplechat/      第7回：AWS にデプロイするチャットアプリ
+  frontend/      画面（React）
+  lambda/        API の処理（Bedrock を呼び出す。Python）
+  terraform/     AWS のリソースの定義（Terraform）
+  scripts/       Terraform の state を保存する S3 バケットの作成・削除
 tests/           テスト（APIキー不要）
 pyproject.toml / uv.lock  依存パッケージとその固定版
 ```
@@ -94,7 +129,7 @@ pyproject.toml / uv.lock  依存パッケージとその固定版
 2. 演習・宿題を行い、`lectures/NN/answer.md` に記入する
 3. push して、**自分の fork の中で** 作業ブランチ → `main` の PR を作る
 
-宿題は「基礎・実装・発展」の3レベルがあり、どれか1つに取り組めば完了です。
+宿題は「基礎・実装・発展」の3レベルがあり、どれか1つに取り組めば完了です。ただし第7回は、「基礎・実装・発展1・発展2」の4つを順に進め、できたところまでを提出します。
 
 ## 前提と制約
 
