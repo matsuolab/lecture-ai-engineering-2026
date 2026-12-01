@@ -149,3 +149,76 @@ AIツールを使用してAWS CLIとTerraformの検証コマンド、ログの�
 アプリを公開することと、APIを誰でも利用できるようにすることは別であると理解した。また、生成AIの推論費用だけでなく、API処理、配信、ログ保存などの費用も考慮する必要があると分かった。
 
 利用者数だけでなく、質問履歴による入力トークン増加や、利用頻度の急増にも注意が必要である。
+
+### 実装
+
+**変更したところと理由：**
+
+`simplechat/terraform/terraform.tfvars`の`model_id`を、Amazon Nova LiteからNova Microへ変更した。
+
+```hcl
+# 変更前
+model_id = "us.amazon.nova-lite-v1:0"
+
+# 変更後
+model_id = "us.amazon.nova-micro-v1:0"
+```
+
+アプリケーションコードやAWSの構成を変更せず、モデル設定だけを変更して再デプロイできることを確認するためである。
+
+**planの差分（最後の行と、変わるリソース）：**
+
+```text
+# aws_lambda_function.chat will be updated in-place
+
+MODEL_ID = "us.amazon.nova-lite-v1:0"
+        -> "us.amazon.nova-micro-v1:0"
+
+Plan: 0 to add, 1 to change, 0 to destroy.
+```
+
+`terraform apply day7-micro.tfplan`を実行した結果、Lambda関数のみが更新された。
+
+```text
+Apply complete! Resources: 0 added, 1 changed, 0 destroyed.
+```
+
+**変更の前後の結果（同じ質問での違い）：**
+
+比較には次の質問を使用した。
+
+> Explain the difference between machine learning and deep learning in three sentences.
+
+| 項目 | Nova Lite（変更前） | Nova Micro（変更後） |
+|---|---|---|
+| 応答 | 正常 | 正常 |
+| 文数 | 3文 | 3文 |
+| 主な説明 | 機械学習と深層学習の包含関係、画像・音声認識への応用 | 特徴量設計と自動的な特徴抽出の違い |
+| CloudWatch Logs | `Using model: us.amazon.nova-lite-v1:0` | `Using model: us.amazon.nova-micro-v1:0` |
+
+どちらも質問に沿った回答を生成したが、説明の焦点に違いが見られた。ただし、各モデル1回の比較であるため、性能の優劣は判断できない。
+
+**戻し方と、戻した結果：**
+
+`terraform.tfvars`の`model_id`を`us.amazon.nova-lite-v1:0`へ戻し、`terraform plan`で変更対象がLambda関数のみであることを確認した。
+
+```text
+# aws_lambda_function.chat will be updated in-place
+
+MODEL_ID = "us.amazon.nova-micro-v1:0"
+        -> "us.amazon.nova-lite-v1:0"
+
+Plan: 0 to add, 1 to change, 0 to destroy.
+```
+
+復元後に同じ質問を送信したところ、正常な回答が得られた。
+
+CloudWatch Logsでも次の順に実行されたことを確認した。
+
+```text
+Using model: us.amazon.nova-lite-v1:0
+Using model: us.amazon.nova-micro-v1:0
+Using model: us.amazon.nova-lite-v1:0
+```
+
+以上より、TerraformによってLambdaのモデル設定を変更し、既存の構成を維持したまま再デプロイと復元が可能であることを確認した。
