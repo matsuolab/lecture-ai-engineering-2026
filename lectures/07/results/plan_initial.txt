@@ -1,0 +1,939 @@
+
+Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  + create
+ <= read (data resources)
+
+Terraform will perform the following actions:
+
+  # data.aws_iam_policy_document.website_bucket will be read during apply
+  # (config refers to values not yet known)
+ <= data "aws_iam_policy_document" "website_bucket" {
+      + id            = (known after apply)
+      + json          = (known after apply)
+      + minified_json = (known after apply)
+
+      + statement {
+          + actions   = [
+              + "s3:GetObject",
+            ]
+          + resources = [
+              + (known after apply),
+            ]
+          + sid       = "AllowCloudFrontServicePrincipalReadOnly"
+
+          + condition {
+              + test     = "StringEquals"
+              + values   = [
+                  + (known after apply),
+                ]
+              + variable = "AWS:SourceArn"
+            }
+
+          + principals {
+              + identifiers = [
+                  + "cloudfront.amazonaws.com",
+                ]
+              + type        = "Service"
+            }
+        }
+    }
+
+  # aws_api_gateway_authorizer.cognito will be created
+  + resource "aws_api_gateway_authorizer" "cognito" {
+      + arn                              = (known after apply)
+      + authorizer_result_ttl_in_seconds = 300
+      + id                               = (known after apply)
+      + identity_source                  = "method.request.header.Authorization"
+      + name                             = "simplechat-cognito-authorizer"
+      + provider_arns                    = (known after apply)
+      + region                           = "us-east-1"
+      + rest_api_id                      = (known after apply)
+      + type                             = "COGNITO_USER_POOLS"
+    }
+
+  # aws_api_gateway_deployment.chatbot will be created
+  + resource "aws_api_gateway_deployment" "chatbot" {
+      + created_date = (known after apply)
+      + id           = (known after apply)
+      + region       = "us-east-1"
+      + rest_api_id  = (known after apply)
+      + triggers     = (known after apply)
+    }
+
+  # aws_api_gateway_gateway_response.cors["DEFAULT_4XX"] will be created
+  + resource "aws_api_gateway_gateway_response" "cors" {
+      + id                  = (known after apply)
+      + region              = "us-east-1"
+      + response_parameters = {
+          + "gatewayresponse.header.Access-Control-Allow-Headers" = "'Content-Type,X-Amz-Date,Authorization,X-Api-Key,X-Amz-Security-Token'"
+          + "gatewayresponse.header.Access-Control-Allow-Origin"  = "'*'"
+        }
+      + response_templates  = {
+          + "application/json" = "{\"message\":$context.error.messageString}"
+        }
+      + response_type       = "DEFAULT_4XX"
+      + rest_api_id         = (known after apply)
+    }
+
+  # aws_api_gateway_gateway_response.cors["DEFAULT_5XX"] will be created
+  + resource "aws_api_gateway_gateway_response" "cors" {
+      + id                  = (known after apply)
+      + region              = "us-east-1"
+      + response_parameters = {
+          + "gatewayresponse.header.Access-Control-Allow-Headers" = "'Content-Type,X-Amz-Date,Authorization,X-Api-Key,X-Amz-Security-Token'"
+          + "gatewayresponse.header.Access-Control-Allow-Origin"  = "'*'"
+        }
+      + response_templates  = {
+          + "application/json" = "{\"message\":$context.error.messageString}"
+        }
+      + response_type       = "DEFAULT_5XX"
+      + rest_api_id         = (known after apply)
+    }
+
+  # aws_api_gateway_integration.chat_post will be created
+  + resource "aws_api_gateway_integration" "chat_post" {
+      + cache_namespace         = (known after apply)
+      + connection_type         = "INTERNET"
+      + http_method             = "POST"
+      + id                      = (known after apply)
+      + integration_http_method = "POST"
+      + passthrough_behavior    = (known after apply)
+      + region                  = "us-east-1"
+      + resource_id             = (known after apply)
+      + response_transfer_mode  = (known after apply)
+      + rest_api_id             = (known after apply)
+      + timeout_milliseconds    = 29000
+      + type                    = "AWS_PROXY"
+      + uri                     = (known after apply)
+    }
+
+  # aws_api_gateway_integration.options["chat"] will be created
+  + resource "aws_api_gateway_integration" "options" {
+      + cache_namespace        = (known after apply)
+      + connection_type        = "INTERNET"
+      + http_method            = "OPTIONS"
+      + id                     = (known after apply)
+      + passthrough_behavior   = (known after apply)
+      + region                 = "us-east-1"
+      + request_templates      = {
+          + "application/json" = "{ statusCode: 200 }"
+        }
+      + resource_id            = (known after apply)
+      + response_transfer_mode = (known after apply)
+      + rest_api_id            = (known after apply)
+      + timeout_milliseconds   = 29000
+      + type                   = "MOCK"
+    }
+
+  # aws_api_gateway_integration.options["root"] will be created
+  + resource "aws_api_gateway_integration" "options" {
+      + cache_namespace        = (known after apply)
+      + connection_type        = "INTERNET"
+      + http_method            = "OPTIONS"
+      + id                     = (known after apply)
+      + passthrough_behavior   = (known after apply)
+      + region                 = "us-east-1"
+      + request_templates      = {
+          + "application/json" = "{ statusCode: 200 }"
+        }
+      + resource_id            = (known after apply)
+      + response_transfer_mode = (known after apply)
+      + rest_api_id            = (known after apply)
+      + timeout_milliseconds   = 29000
+      + type                   = "MOCK"
+    }
+
+  # aws_api_gateway_integration_response.options["chat"] will be created
+  + resource "aws_api_gateway_integration_response" "options" {
+      + http_method         = "OPTIONS"
+      + id                  = (known after apply)
+      + region              = "us-east-1"
+      + resource_id         = (known after apply)
+      + response_parameters = {
+          + "method.response.header.Access-Control-Allow-Credentials" = "'true'"
+          + "method.response.header.Access-Control-Allow-Headers"     = "'Content-Type,X-Amz-Date,Authorization,X-Api-Key,X-Amz-Security-Token'"
+          + "method.response.header.Access-Control-Allow-Methods"     = "'OPTIONS,GET,PUT,POST,DELETE,PATCH,HEAD'"
+          + "method.response.header.Access-Control-Allow-Origin"      = "'*'"
+        }
+      + rest_api_id         = (known after apply)
+      + status_code         = "204"
+    }
+
+  # aws_api_gateway_integration_response.options["root"] will be created
+  + resource "aws_api_gateway_integration_response" "options" {
+      + http_method         = "OPTIONS"
+      + id                  = (known after apply)
+      + region              = "us-east-1"
+      + resource_id         = (known after apply)
+      + response_parameters = {
+          + "method.response.header.Access-Control-Allow-Credentials" = "'true'"
+          + "method.response.header.Access-Control-Allow-Headers"     = "'Content-Type,X-Amz-Date,Authorization,X-Api-Key,X-Amz-Security-Token'"
+          + "method.response.header.Access-Control-Allow-Methods"     = "'OPTIONS,GET,PUT,POST,DELETE,PATCH,HEAD'"
+          + "method.response.header.Access-Control-Allow-Origin"      = "'*'"
+        }
+      + rest_api_id         = (known after apply)
+      + status_code         = "204"
+    }
+
+  # aws_api_gateway_method.chat_post will be created
+  + resource "aws_api_gateway_method" "chat_post" {
+      + api_key_required = false
+      + authorization    = "COGNITO_USER_POOLS"
+      + authorizer_id    = (known after apply)
+      + http_method      = "POST"
+      + id               = (known after apply)
+      + region           = "us-east-1"
+      + resource_id      = (known after apply)
+      + rest_api_id      = (known after apply)
+    }
+
+  # aws_api_gateway_method.options["chat"] will be created
+  + resource "aws_api_gateway_method" "options" {
+      + api_key_required = false
+      + authorization    = "NONE"
+      + http_method      = "OPTIONS"
+      + id               = (known after apply)
+      + region           = "us-east-1"
+      + resource_id      = (known after apply)
+      + rest_api_id      = (known after apply)
+    }
+
+  # aws_api_gateway_method.options["root"] will be created
+  + resource "aws_api_gateway_method" "options" {
+      + api_key_required = false
+      + authorization    = "NONE"
+      + http_method      = "OPTIONS"
+      + id               = (known after apply)
+      + region           = "us-east-1"
+      + resource_id      = (known after apply)
+      + rest_api_id      = (known after apply)
+    }
+
+  # aws_api_gateway_method_response.options["chat"] will be created
+  + resource "aws_api_gateway_method_response" "options" {
+      + http_method         = "OPTIONS"
+      + id                  = (known after apply)
+      + region              = "us-east-1"
+      + resource_id         = (known after apply)
+      + response_parameters = {
+          + "method.response.header.Access-Control-Allow-Credentials" = true
+          + "method.response.header.Access-Control-Allow-Headers"     = true
+          + "method.response.header.Access-Control-Allow-Methods"     = true
+          + "method.response.header.Access-Control-Allow-Origin"      = true
+        }
+      + rest_api_id         = (known after apply)
+      + status_code         = "204"
+    }
+
+  # aws_api_gateway_method_response.options["root"] will be created
+  + resource "aws_api_gateway_method_response" "options" {
+      + http_method         = "OPTIONS"
+      + id                  = (known after apply)
+      + region              = "us-east-1"
+      + resource_id         = (known after apply)
+      + response_parameters = {
+          + "method.response.header.Access-Control-Allow-Credentials" = true
+          + "method.response.header.Access-Control-Allow-Headers"     = true
+          + "method.response.header.Access-Control-Allow-Methods"     = true
+          + "method.response.header.Access-Control-Allow-Origin"      = true
+        }
+      + rest_api_id         = (known after apply)
+      + status_code         = "204"
+    }
+
+  # aws_api_gateway_resource.chat will be created
+  + resource "aws_api_gateway_resource" "chat" {
+      + id          = (known after apply)
+      + parent_id   = (known after apply)
+      + path        = (known after apply)
+      + path_part   = "chat"
+      + region      = "us-east-1"
+      + rest_api_id = (known after apply)
+    }
+
+  # aws_api_gateway_rest_api.chatbot will be created
+  + resource "aws_api_gateway_rest_api" "chatbot" {
+      + api_key_source               = (known after apply)
+      + arn                          = (known after apply)
+      + binary_media_types           = (known after apply)
+      + created_date                 = (known after apply)
+      + description                  = "API for Bedrock Converse chatbot"
+      + disable_execute_api_endpoint = (known after apply)
+      + execution_arn                = (known after apply)
+      + id                           = (known after apply)
+      + minimum_compression_size     = (known after apply)
+      + name                         = "simplechat-api"
+      + policy                       = (known after apply)
+      + region                       = "us-east-1"
+      + root_resource_id             = (known after apply)
+      + security_policy              = (known after apply)
+      + tags_all                     = {
+          + "Environment" = "Dev"
+          + "ManagedBy"   = "Terraform"
+          + "Project"     = "simplechat"
+        }
+
+      + endpoint_configuration (known after apply)
+    }
+
+  # aws_api_gateway_stage.prod will be created
+  + resource "aws_api_gateway_stage" "prod" {
+      + arn           = (known after apply)
+      + deployment_id = (known after apply)
+      + execution_arn = (known after apply)
+      + id            = (known after apply)
+      + invoke_url    = (known after apply)
+      + region        = "us-east-1"
+      + rest_api_id   = (known after apply)
+      + stage_name    = "prod"
+      + tags_all      = {
+          + "Environment" = "Dev"
+          + "ManagedBy"   = "Terraform"
+          + "Project"     = "simplechat"
+        }
+      + web_acl_arn   = (known after apply)
+    }
+
+  # aws_cloudfront_distribution.website will be created
+  + resource "aws_cloudfront_distribution" "website" {
+      + arn                             = (known after apply)
+      + caller_reference                = (known after apply)
+      + comment                         = "simplechat frontend"
+      + continuous_deployment_policy_id = (known after apply)
+      + default_root_object             = "index.html"
+      + domain_name                     = (known after apply)
+      + enabled                         = true
+      + etag                            = (known after apply)
+      + hosted_zone_id                  = (known after apply)
+      + http_version                    = "http2"
+      + id                              = (known after apply)
+      + in_progress_validation_batches  = (known after apply)
+      + is_ipv6_enabled                 = true
+      + last_modified_time              = (known after apply)
+      + logging_v1_enabled              = (known after apply)
+      + price_class                     = "PriceClass_All"
+      + retain_on_delete                = false
+      + staging                         = false
+      + status                          = (known after apply)
+      + tags_all                        = {
+          + "Environment" = "Dev"
+          + "ManagedBy"   = "Terraform"
+          + "Project"     = "simplechat"
+        }
+      + trusted_key_groups              = (known after apply)
+      + trusted_signers                 = (known after apply)
+      + wait_for_deployment             = true
+
+      + custom_error_response {
+          + error_code         = 403
+          + response_code      = 200
+          + response_page_path = "/index.html"
+        }
+      + custom_error_response {
+          + error_code         = 404
+          + response_code      = 200
+          + response_page_path = "/index.html"
+        }
+
+      + default_cache_behavior {
+          + allowed_methods            = [
+              + "GET",
+              + "HEAD",
+              + "OPTIONS",
+            ]
+          + cache_policy_id            = "658327ea-f89d-4fab-a63d-7e88639e58f6"
+          + cached_methods             = [
+              + "GET",
+              + "HEAD",
+              + "OPTIONS",
+            ]
+          + compress                   = true
+          + default_ttl                = (known after apply)
+          + max_ttl                    = (known after apply)
+          + min_ttl                    = 0
+          + response_headers_policy_id = "67f7725c-6f97-4210-82d7-5512b31e9d03"
+          + target_origin_id           = "s3-website"
+          + trusted_key_groups         = (known after apply)
+          + trusted_signers            = (known after apply)
+          + viewer_protocol_policy     = "redirect-to-https"
+
+          + grpc_config (known after apply)
+        }
+
+      + origin {
+          + connection_attempts         = 3
+          + connection_timeout          = 10
+          + domain_name                 = (known after apply)
+          + origin_access_control_id    = (known after apply)
+          + origin_id                   = "s3-website"
+          + response_completion_timeout = (known after apply)
+            # (1 unchanged attribute hidden)
+        }
+
+      + restrictions {
+          + geo_restriction {
+              + locations        = (known after apply)
+              + restriction_type = "none"
+            }
+        }
+
+      + viewer_certificate {
+          + cloudfront_default_certificate = true
+          + minimum_protocol_version       = "TLSv1"
+        }
+    }
+
+  # aws_cloudfront_origin_access_control.website will be created
+  + resource "aws_cloudfront_origin_access_control" "website" {
+      + arn                               = (known after apply)
+      + description                       = "OAC for simplechat website bucket"
+      + etag                              = (known after apply)
+      + id                                = (known after apply)
+      + name                              = "simplechat-oac-<ACCOUNT_ID>"
+      + origin_access_control_origin_type = "s3"
+      + signing_behavior                  = "always"
+      + signing_protocol                  = "sigv4"
+    }
+
+  # aws_cloudwatch_log_group.chat_lambda will be created
+  + resource "aws_cloudwatch_log_group" "chat_lambda" {
+      + arn                         = (known after apply)
+      + deletion_protection_enabled = (known after apply)
+      + id                          = (known after apply)
+      + log_group_class             = (known after apply)
+      + name                        = "/aws/lambda/simplechat-chat"
+      + name_prefix                 = (known after apply)
+      + region                      = "us-east-1"
+      + retention_in_days           = 7
+      + skip_destroy                = false
+      + tags_all                    = {
+          + "Environment" = "Dev"
+          + "ManagedBy"   = "Terraform"
+          + "Project"     = "simplechat"
+        }
+    }
+
+  # aws_cognito_user.allowed[0] will be created
+  + resource "aws_cognito_user" "allowed" {
+      + attributes               = {
+          + "email"          = "<EMAIL>"
+          + "email_verified" = "true"
+        }
+      + creation_date            = (known after apply)
+      + desired_delivery_mediums = [
+          + "EMAIL",
+        ]
+      + enabled                  = true
+      + id                       = (known after apply)
+      + last_modified_date       = (known after apply)
+      + mfa_setting_list         = (known after apply)
+      + preferred_mfa_setting    = (known after apply)
+      + region                   = "us-east-1"
+      + status                   = (known after apply)
+      + sub                      = (known after apply)
+      + user_pool_id             = (known after apply)
+      + username                 = "<EMAIL>"
+    }
+
+  # aws_cognito_user_pool.chatbot will be created
+  + resource "aws_cognito_user_pool" "chatbot" {
+      + arn                        = (known after apply)
+      + auto_verified_attributes   = [
+          + "email",
+        ]
+      + creation_date              = (known after apply)
+      + custom_domain              = (known after apply)
+      + deletion_protection        = "INACTIVE"
+      + domain                     = (known after apply)
+      + email_verification_message = (known after apply)
+      + email_verification_subject = (known after apply)
+      + endpoint                   = (known after apply)
+      + estimated_number_of_users  = (known after apply)
+      + id                         = (known after apply)
+      + last_modified_date         = (known after apply)
+      + mfa_configuration          = "OFF"
+      + name                       = "simplechat-user-pool"
+      + region                     = "us-east-1"
+      + sms_verification_message   = (known after apply)
+      + tags_all                   = {
+          + "Environment" = "Dev"
+          + "ManagedBy"   = "Terraform"
+          + "Project"     = "simplechat"
+        }
+      + user_pool_tier             = (known after apply)
+      + username_attributes        = [
+          + "email",
+        ]
+
+      + account_recovery_setting {
+          + recovery_mechanism {
+              + name     = "verified_email"
+              + priority = 1
+            }
+        }
+
+      + admin_create_user_config {
+          + allow_admin_create_user_only = true
+
+          + invite_message_template {
+              + email_message = "Your username is {username} and temporary password is {####}"
+              + email_subject = "simplechat: temporary password"
+              + sms_message   = "Your username is {username} and temporary password is {####}"
+            }
+        }
+
+      + password_policy {
+          + minimum_length                   = 8
+          + require_lowercase                = true
+          + require_numbers                  = true
+          + require_symbols                  = false
+          + require_uppercase                = true
+          + temporary_password_validity_days = (known after apply)
+        }
+
+      + schema {
+          + attribute_data_type = "String"
+          + mutable             = true
+          + name                = "email"
+          + required            = true
+
+          + string_attribute_constraints {
+              + max_length = "2048"
+              + min_length = "0"
+            }
+        }
+
+      + sign_in_policy (known after apply)
+
+      + sms_configuration (known after apply)
+
+      + user_attribute_update_settings {
+          + attributes_require_verification_before_update = [
+              + "email",
+            ]
+        }
+
+      + username_configuration (known after apply)
+
+      + verification_message_template {
+          + default_email_option  = "CONFIRM_WITH_CODE"
+          + email_message         = "The verification code to your new account is {####}"
+          + email_message_by_link = (known after apply)
+          + email_subject         = "Verify your new account"
+          + email_subject_by_link = (known after apply)
+          + sms_message           = (known after apply)
+        }
+    }
+
+  # aws_cognito_user_pool_client.chatbot will be created
+  + resource "aws_cognito_user_pool_client" "chatbot" {
+      + access_token_validity                         = (known after apply)
+      + allowed_oauth_flows                           = (known after apply)
+      + allowed_oauth_flows_user_pool_client          = (known after apply)
+      + allowed_oauth_scopes                          = (known after apply)
+      + auth_session_validity                         = (known after apply)
+      + callback_urls                                 = (known after apply)
+      + client_secret                                 = (sensitive value)
+      + default_redirect_uri                          = (known after apply)
+      + enable_propagate_additional_user_context_data = (known after apply)
+      + enable_token_revocation                       = (known after apply)
+      + explicit_auth_flows                           = [
+          + "ALLOW_REFRESH_TOKEN_AUTH",
+          + "ALLOW_USER_SRP_AUTH",
+        ]
+      + generate_secret                               = false
+      + id                                            = (known after apply)
+      + id_token_validity                             = (known after apply)
+      + logout_urls                                   = (known after apply)
+      + name                                          = "simplechat-client"
+      + prevent_user_existence_errors                 = "ENABLED"
+      + read_attributes                               = [
+          + "email",
+          + "email_verified",
+          + "name",
+          + "phone_number",
+        ]
+      + refresh_token_validity                        = (known after apply)
+      + region                                        = "us-east-1"
+      + supported_identity_providers                  = [
+          + "COGNITO",
+        ]
+      + user_pool_id                                  = (known after apply)
+      + write_attributes                              = [
+          + "email",
+          + "name",
+          + "phone_number",
+        ]
+    }
+
+  # aws_iam_role.chat_lambda will be created
+  + resource "aws_iam_role" "chat_lambda" {
+      + arn                   = (known after apply)
+      + assume_role_policy    = jsonencode(
+            {
+              + Statement = [
+                  + {
+                      + Action    = "sts:AssumeRole"
+                      + Effect    = "Allow"
+                      + Principal = {
+                          + Service = "lambda.amazonaws.com"
+                        }
+                    },
+                ]
+              + Version   = "2012-10-17"
+            }
+        )
+      + create_date           = (known after apply)
+      + force_detach_policies = false
+      + id                    = (known after apply)
+      + managed_policy_arns   = (known after apply)
+      + max_session_duration  = 3600
+      + name                  = "simplechat-chat-lambda-role"
+      + name_prefix           = (known after apply)
+      + path                  = "/"
+      + tags_all              = {
+          + "Environment" = "Dev"
+          + "ManagedBy"   = "Terraform"
+          + "Project"     = "simplechat"
+        }
+      + unique_id             = (known after apply)
+
+      + inline_policy (known after apply)
+    }
+
+  # aws_iam_role_policy.chat_lambda_bedrock will be created
+  + resource "aws_iam_role_policy" "chat_lambda_bedrock" {
+      + id          = (known after apply)
+      + name        = "bedrock-invoke"
+      + name_prefix = (known after apply)
+      + policy      = jsonencode(
+            {
+              + Statement = [
+                  + {
+                      + Action   = [
+                          + "bedrock:InvokeModelWithResponseStream",
+                          + "bedrock:InvokeModel",
+                        ]
+                      + Effect   = "Allow"
+                      + Resource = "*"
+                    },
+                  + {
+                      + Action   = "sts:AssumeRole"
+                      + Effect   = "Allow"
+                      + Resource = "arn:aws:iam::<ACCOUNT_ID>:role/simplechat-shared-bedrock"
+                    },
+                ]
+              + Version   = "2012-10-17"
+            }
+        )
+      + role        = (known after apply)
+    }
+
+  # aws_iam_role_policy_attachment.chat_lambda_basic will be created
+  + resource "aws_iam_role_policy_attachment" "chat_lambda_basic" {
+      + id         = (known after apply)
+      + policy_arn = "arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
+      + role       = "simplechat-chat-lambda-role"
+    }
+
+  # aws_lambda_function.chat will be created
+  + resource "aws_lambda_function" "chat" {
+      + architectures                  = (known after apply)
+      + arn                            = (known after apply)
+      + code_sha256                    = (known after apply)
+      + filename                       = "./.build/chat_lambda.zip"
+      + function_name                  = "simplechat-chat"
+      + handler                        = "index.lambda_handler"
+      + id                             = (known after apply)
+      + invoke_arn                     = (known after apply)
+      + last_modified                  = (known after apply)
+      + memory_size                    = 128
+      + package_type                   = "Zip"
+      + publish                        = false
+      + qualified_arn                  = (known after apply)
+      + qualified_invoke_arn           = (known after apply)
+      + region                         = "us-east-1"
+      + reserved_concurrent_executions = -1
+      + response_streaming_invoke_arn  = (known after apply)
+      + role                           = (known after apply)
+      + runtime                        = "python3.14"
+      + signing_job_arn                = (known after apply)
+      + signing_profile_version_arn    = (known after apply)
+      + skip_destroy                   = false
+      + source_code_hash               = "97za2F2JQ5p2DkQFhVZZKgsRebHPG5rElraaqnXIPoM="
+      + source_code_size               = (known after apply)
+      + tags_all                       = {
+          + "Environment" = "Dev"
+          + "ManagedBy"   = "Terraform"
+          + "Project"     = "simplechat"
+        }
+      + timeout                        = 30
+      + version                        = (known after apply)
+
+      + environment {
+          + variables = {
+              + "MODEL_ID"                = "us.amazon.nova-lite-v1:0"
+              + "SHARED_BEDROCK_ROLE_ARN" = "arn:aws:iam::<ACCOUNT_ID>:role/simplechat-shared-bedrock"
+            }
+        }
+
+      + ephemeral_storage (known after apply)
+
+      + logging_config (known after apply)
+
+      + tracing_config (known after apply)
+    }
+
+  # aws_lambda_permission.api_gateway will be created
+  + resource "aws_lambda_permission" "api_gateway" {
+      + action              = "lambda:InvokeFunction"
+      + function_name       = "simplechat-chat"
+      + id                  = (known after apply)
+      + principal           = "apigateway.amazonaws.com"
+      + region              = "us-east-1"
+      + source_arn          = (known after apply)
+      + statement_id        = "AllowAPIGatewayInvoke"
+      + statement_id_prefix = (known after apply)
+    }
+
+  # aws_s3_bucket.website will be created
+  + resource "aws_s3_bucket" "website" {
+      + acceleration_status         = (known after apply)
+      + acl                         = (known after apply)
+      + arn                         = (known after apply)
+      + bucket                      = (known after apply)
+      + bucket_domain_name          = (known after apply)
+      + bucket_namespace            = (known after apply)
+      + bucket_prefix               = "simplechat-web-"
+      + bucket_region               = (known after apply)
+      + bucket_regional_domain_name = (known after apply)
+      + force_destroy               = true
+      + hosted_zone_id              = (known after apply)
+      + id                          = (known after apply)
+      + object_lock_enabled         = (known after apply)
+      + policy                      = (known after apply)
+      + region                      = "us-east-1"
+      + request_payer               = (known after apply)
+      + tags_all                    = {
+          + "Environment" = "Dev"
+          + "ManagedBy"   = "Terraform"
+          + "Project"     = "simplechat"
+        }
+      + website_domain              = (known after apply)
+      + website_endpoint            = (known after apply)
+
+      + cors_rule (known after apply)
+
+      + grant (known after apply)
+
+      + lifecycle_rule (known after apply)
+
+      + logging (known after apply)
+
+      + object_lock_configuration (known after apply)
+
+      + replication_configuration (known after apply)
+
+      + server_side_encryption_configuration (known after apply)
+
+      + versioning (known after apply)
+
+      + website (known after apply)
+    }
+
+  # aws_s3_bucket_cors_configuration.website will be created
+  + resource "aws_s3_bucket_cors_configuration" "website" {
+      + bucket = (known after apply)
+      + id     = (known after apply)
+      + region = "us-east-1"
+
+      + cors_rule {
+          + allowed_headers = [
+              + "*",
+            ]
+          + allowed_methods = [
+              + "GET",
+              + "HEAD",
+            ]
+          + allowed_origins = [
+              + "*",
+            ]
+          + expose_headers  = []
+            id              = null
+          + max_age_seconds = 3000
+        }
+    }
+
+  # aws_s3_bucket_policy.website will be created
+  + resource "aws_s3_bucket_policy" "website" {
+      + bucket = (known after apply)
+      + id     = (known after apply)
+      + policy = (known after apply)
+      + region = "us-east-1"
+    }
+
+  # aws_s3_bucket_public_access_block.website will be created
+  + resource "aws_s3_bucket_public_access_block" "website" {
+      + block_public_acls       = true
+      + block_public_policy     = true
+      + bucket                  = (known after apply)
+      + id                      = (known after apply)
+      + ignore_public_acls      = true
+      + region                  = "us-east-1"
+      + restrict_public_buckets = true
+    }
+
+  # aws_s3_object.config_js will be created
+  + resource "aws_s3_object" "config_js" {
+      + acl                    = (known after apply)
+      + arn                    = (known after apply)
+      + bucket                 = (known after apply)
+      + bucket_key_enabled     = (known after apply)
+      + cache_control          = "no-cache"
+      + checksum_crc32         = (known after apply)
+      + checksum_crc32c        = (known after apply)
+      + checksum_crc64nvme     = (known after apply)
+      + checksum_sha1          = (known after apply)
+      + checksum_sha256        = (known after apply)
+      + content                = (known after apply)
+      + content_type           = "application/javascript"
+      + etag                   = (known after apply)
+      + force_destroy          = false
+      + id                     = (known after apply)
+      + key                    = "config.js"
+      + kms_key_id             = (known after apply)
+      + region                 = "us-east-1"
+      + server_side_encryption = (known after apply)
+      + storage_class          = (known after apply)
+      + tags_all               = {
+          + "Environment" = "Dev"
+          + "ManagedBy"   = "Terraform"
+          + "Project"     = "simplechat"
+        }
+      + version_id             = (known after apply)
+    }
+
+  # aws_s3_object.frontend["assets/index-CcxwEGk7.css"] will be created
+  + resource "aws_s3_object" "frontend" {
+      + acl                    = (known after apply)
+      + arn                    = (known after apply)
+      + bucket                 = (known after apply)
+      + bucket_key_enabled     = (known after apply)
+      + checksum_crc32         = (known after apply)
+      + checksum_crc32c        = (known after apply)
+      + checksum_crc64nvme     = (known after apply)
+      + checksum_sha1          = (known after apply)
+      + checksum_sha256        = (known after apply)
+      + content_type           = "text/css"
+      + etag                   = "af67ed714e0704e97e2ef2475b40ab1b"
+      + force_destroy          = false
+      + id                     = (known after apply)
+      + key                    = "assets/index-CcxwEGk7.css"
+      + kms_key_id             = (known after apply)
+      + region                 = "us-east-1"
+      + server_side_encryption = (known after apply)
+      + source                 = "./../frontend/build/assets/index-CcxwEGk7.css"
+      + storage_class          = (known after apply)
+      + tags_all               = {
+          + "Environment" = "Dev"
+          + "ManagedBy"   = "Terraform"
+          + "Project"     = "simplechat"
+        }
+      + version_id             = (known after apply)
+    }
+
+  # aws_s3_object.frontend["assets/index-Y9S7VBKr.js"] will be created
+  + resource "aws_s3_object" "frontend" {
+      + acl                    = (known after apply)
+      + arn                    = (known after apply)
+      + bucket                 = (known after apply)
+      + bucket_key_enabled     = (known after apply)
+      + checksum_crc32         = (known after apply)
+      + checksum_crc32c        = (known after apply)
+      + checksum_crc64nvme     = (known after apply)
+      + checksum_sha1          = (known after apply)
+      + checksum_sha256        = (known after apply)
+      + content_type           = "application/javascript"
+      + etag                   = "799bd69ef2ea4fdfcf849ec9ffedbb96"
+      + force_destroy          = false
+      + id                     = (known after apply)
+      + key                    = "assets/index-Y9S7VBKr.js"
+      + kms_key_id             = (known after apply)
+      + region                 = "us-east-1"
+      + server_side_encryption = (known after apply)
+      + source                 = "./../frontend/build/assets/index-Y9S7VBKr.js"
+      + storage_class          = (known after apply)
+      + tags_all               = {
+          + "Environment" = "Dev"
+          + "ManagedBy"   = "Terraform"
+          + "Project"     = "simplechat"
+        }
+      + version_id             = (known after apply)
+    }
+
+  # aws_s3_object.index_html will be created
+  + resource "aws_s3_object" "index_html" {
+      + acl                    = (known after apply)
+      + arn                    = (known after apply)
+      + bucket                 = (known after apply)
+      + bucket_key_enabled     = (known after apply)
+      + cache_control          = "no-cache"
+      + checksum_crc32         = (known after apply)
+      + checksum_crc32c        = (known after apply)
+      + checksum_crc64nvme     = (known after apply)
+      + checksum_sha1          = (known after apply)
+      + checksum_sha256        = (known after apply)
+      + content                = <<-EOT
+            <!DOCTYPE html>
+            <html lang="ja">
+              <head>
+                <meta charset="utf-8" />
+                <meta name="viewport" content="width=device-width, initial-scale=1" />
+                <meta name="theme-color" content="#000000" />
+                <meta
+                  name="description"
+                  content="Amazon Bedrock を使用したチャットボットアプリケーション"
+                />
+                <title>Bedrock チャットボット</title>
+                <!-- デプロイ時に、Terraform がここに config.js（API の URL など）を読み込むタグを差し込む -->
+                <script type="module" crossorigin src="/assets/index-Y9S7VBKr.js"></script>
+                <link rel="stylesheet" crossorigin href="/assets/index-CcxwEGk7.css">
+              <script src="/config.js"></script></head>
+              <body>
+                <noscript>このアプリを実行するには、JavaScriptを有効にする必要があります。</noscript>
+                <div id="root"></div>
+              </body>
+            </html>
+        EOT
+      + content_type           = "text/html"
+      + etag                   = (known after apply)
+      + force_destroy          = false
+      + id                     = (known after apply)
+      + key                    = "index.html"
+      + kms_key_id             = (known after apply)
+      + region                 = "us-east-1"
+      + server_side_encryption = (known after apply)
+      + storage_class          = (known after apply)
+      + tags_all               = {
+          + "Environment" = "Dev"
+          + "ManagedBy"   = "Terraform"
+          + "Project"     = "simplechat"
+        }
+      + version_id             = (known after apply)
+    }
+
+Plan: 36 to add, 0 to change, 0 to destroy.
+
+Changes to Outputs:
+  + api_gateway_url            = (known after apply)
+  + aws_account_id             = "<ACCOUNT_ID>"
+  + aws_region                 = "us-east-1"
+  + chat_api_endpoint          = (known after apply)
+  + chat_lambda_function_name  = "simplechat-chat"
+  + cloudfront_distribution_id = (known after apply)
+  + cloudfront_url             = (known after apply)
+  + model_id                   = "us.amazon.nova-lite-v1:0"
+  + user_pool_client_id        = (known after apply)
+  + user_pool_id               = (known after apply)
+  + website_bucket_name        = (known after apply)

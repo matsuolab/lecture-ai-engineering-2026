@@ -2,25 +2,99 @@
 
 ## 演習
 
-<!-- アカウント ID・メールアドレス・トークン・パスワード・画面の URL は書かないでください。`aws sts get-caller-identity` の `Arn` にはメールアドレスが含まれるので貼りません。plan は、problem.md の STEP 3 の手順 5 のコマンド（`terraform show -no-color day7.tfplan | sed ...`）の結果から貼ります。終わらなかった STEP は、空欄のままでかまいません。 -->
-
 - STEP 3 の plan の最後の行：
-- STEP 3 の plan のうち、`aws_lambda_function.chat` のブロック（`# aws_lambda_function.chat will be created` の行から、対応する `}` まで）：
+  Plan: 36 to add, 0 to change, 0 to destroy.
+
+- STEP 3 の plan のうち、aws_lambda_function.chat のブロック：
 
 ```text
+  # aws_lambda_function.chat will be created
+  + resource "aws_lambda_function" "chat" {
+      + architectures                  = (known after apply)
+      + arn                            = (known after apply)
+      + code_sha256                    = (known after apply)
+      + filename                       = "./.build/chat_lambda.zip"
+      + function_name                  = "simplechat-chat"
+      + handler                        = "index.lambda_handler"
+      + id                             = (known after apply)
+      + invoke_arn                     = (known after apply)
+      + last_modified                  = (known after apply)
+      + memory_size                    = 128
+      + package_type                   = "Zip"
+      + publish                        = false
+      + qualified_arn                  = (known after apply)
+      + qualified_invoke_arn           = (known after apply)
+      + region                         = "us-east-1"
+      + reserved_concurrent_executions = -1
+      + response_streaming_invoke_arn  = (known after apply)
+      + role                           = (known after apply)
+      + runtime                        = "python3.14"
+      + signing_job_arn                = (known after apply)
+      + signing_profile_version_arn    = (known after apply)
+      + skip_destroy                   = false
+      + source_code_hash               = "97za2F2JQ5p2DkQFhVZZKgsRebHPG5rElraaqnXIPoM="
+      + source_code_size               = (known after apply)
+      + tags_all                       = {
+          + "Environment" = "Dev"
+          + "ManagedBy"   = "Terraform"
+          + "Project"     = "simplechat"
+        }
+      + timeout                        = 30
+      + version                        = (known after apply)
 
+      + environment {
+          + variables = {
+              + "MODEL_ID"                = "us.amazon.nova-lite-v1:0"
+              + "SHARED_BEDROCK_ROLE_ARN" = "arn:aws:iam::<ACCOUNT_ID>:role/simplechat-shared-bedrock"
+            }
+        }
+
+      + ephemeral_storage (known after apply)
+
+      + logging_config (known after apply)
+
+      + tracing_config (known after apply)
+    }
 ```
 
 - STEP 4 の apply の最後の行：
-- STEP 4 の `cloudfront_distribution_id`：
-- STEP 5 のログイン前の API の結果（`curl` の 1 行目）：
-- STEP 5 の Lambda のログ（STEP 5 の手順 7 のコマンドで表示された行）：
+  Apply complete! Resources: 36 added, 0 changed, 0 destroyed.
+
+- STEP 4 の cloudfront_distribution_id：
+  EMQPVS9OK5E62
+
+- STEP 5 のログイン前の API の結果：
+  HTTP/2 401
+
+- STEP 5 の Lambda のログ：
 
 ```text
+Using model: us.amazon.nova-lite-v1:0
+Bedrock response: inputTokens=4, outputTokens=81, totalTokens=85, stopReason=end_turn
+REPORT Duration: 2844.55 ms, Billed Duration: 3220 ms, Memory Size: 128 MB, Max Memory Used: 90 MB, Init Duration: 374.94 ms
 
+Using model: us.amazon.nova-lite-v1:0
+Bedrock response: inputTokens=97, outputTokens=512, totalTokens=609, stopReason=max_tokens
+REPORT Duration: 4085.14 ms, Billed Duration: 4086 ms, Memory Size: 128 MB, Max Memory Used: 90 MB
+
+Using model: us.amazon.nova-lite-v1:0
+Bedrock response: inputTokens=619, outputTokens=504, totalTokens=1123, stopReason=end_turn
+REPORT Duration: 6568.85 ms, Billed Duration: 6907 ms, Memory Size: 128 MB, Max Memory Used: 90 MB, Init Duration: 337.82 ms
 ```
 
+上記ログは実測値を抜粋・整理したもの。
+
 - 気づき・疑問：
+
+  - Terraformを用いて36個のAWSリソースを一括構築できた。
+  - planで構築内容を事前確認し、applyで実際に構築する流れを理解した。
+  - stateをS3に保存することで、Codespacesとは独立して状態管理できる。
+  - Cognitoによる認証が機能し、未認証アクセスはHTTP 401で拒否された。
+  - 会話履歴に伴う入力トークン数の増加を確認した。
+  - RAGに関する質問では512トークンで回答が途中終了した。
+  - Lambdaのログから処理時間、メモリ使用量、トークン数を確認できた。
+  - コールドスタートによる初期化時間を確認できた。
+  - システムの動作確認と回答品質の評価は別々に行う必要がある。
 
 ## 宿題
 
