@@ -7,7 +7,7 @@ aws_region = "us-east-1"
 
 # 想定外のアカウントへ適用しないよう、自分の AWS アカウント ID を指定する（推奨）
 # 確認方法: aws sts get-caller-identity --query Account --output text
-# allowed_account_ids = ["143765648506"]
+allowed_account_ids = ["143765648506"]
 
 # ログインできるユーザーのメールアドレス（必須）。自分のメールアドレスに書き換える
 # apply すると、このアドレスに仮パスワードを書いた招待メールが届く。
