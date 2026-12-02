@@ -54,11 +54,13 @@
 2026-12-02T13:31:47.519000+00:00 2026/12/02/[$LATEST]cc8b6c85a222428eab727bb825955017 Using model: us.amazon.nova-lite-v1:0
 2026-12-02T13:31:48.724000+00:00 2026/12/02/[$LATEST]cc8b6c85a222428eab727bb825955017 Bedrock response: {"output": {"message": {"content": [{"text": "Hello! It looks like you might be testing out this platform. If you have any questions or need assistance with something specific, feel free to let me know. Whether it's about a particular topic, a problem you're facing, or anything else, I'm here to help. If you're just exploring, you might want to ask about a wide range of subjects, from science and technology to arts and culture. How can I assist you today?"}], "role": "assistant"}}, "stopReason": "end_turn", "usage": {"inputTokens": 1, "outputTokens": 95, "totalTokens": 96, "cacheReadInputTokenCount": 0, "cacheWriteInputTokenCount": 0}}
 2026-12-02T13:31:48.737000+00:00 2026/12/02/[$LATEST]cc8b6c85a222428eab727bb825955017 REPORT RequestId: ce6ffb02-e94d-4372-a113-cf94c0923881	Duration: 2964.34 ms	Billed Duration: 3248 ms	Memory Size: 128 MB	Max Memory Used: 90 MB	Init Duration: 283.18 ms
-```text
-
-```
 
 - 気づき・疑問：
+・terraform plan で作成予定のリソースや変更内容（36個追加）を事前に確認でき、CloudFront や Lambda の設定を把握できた。
+・terraform apply 完了直後は CloudFront の反映待ちなどで URL がすぐには開けなかったが、少し待ってから開くとチャット画面が表示され、Cognito のログインや Bedrock（Nova Lite）からの応答まで一連の動作を確認できた。
+・認証なしで API エンドポイントへ curl 送信すると 401 が返り、未認証アクセスが弾かれていることを体感できた。
+・CloudFront の URL が反映されて表示できるようになるまでの待ち時間は、どのような要因で変わるのか？
+・allowed_emails に登録されていないメールアドレスや、認証トークンがないリクエストに対して、API Gateway と Cognito はどの段階でどのようにアクセスを遮断しているのか？
 
 ## 宿題
 
