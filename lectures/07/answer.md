@@ -31,7 +31,7 @@
       + signing_job_arn                = (known after apply)
       + signing_profile_version_arn    = (known after apply)
       + skip_destroy                   = false
-      + source_code_hash               = "97za2F2JQ5p2DkQFhVZZKgsRebHPG5rElraaqnXIPoM="
+      + source_code_hash               = "97za2F2JQ5p2DkQFhVZZKgsRebHPIPoM="
       + source_code_size               = (known after apply)
       + tags_all                       = {
           + "Environment" = "Dev"
@@ -60,7 +60,7 @@
 
 - STEP 4 の apply の最後の行：website_bucket_name = "simplechat-web-469941dc38bc1d0ebd5ab2da13"
 - STEP 4 の `cloudfront_distribution_id`："E2BPZMRG3P0GJ7"
-- STEP 5 のログイン前の API の結果（`curl` の 1 行目）： 401 
+- STEP 5 のログイン前の API の結果（`curl` の 1 行目）： HTTP/2 401
 - STEP 5 の Lambda のログ（STEP 5 の手順 7 のコマンドで表示された行）：
 
 ```2026-12-03T13:43:31.278000+00:00 2026/12/03/[$LATEST]69d41f95895642e086dd4b0bc2957a07 Bedrock response: {"output": {"message": {"content": [{"text": "私はAIアシスタントです。何か質問やお手伝いできることがあれば、どうぞお気軽に教えてください。例えば、情報の提供、アドバイス、特定のタスクの支援など、さまざまな方法でサポートすることができます。何か具体的なリクエストがありますか？"}], "role": "assistant"}}, "stopReason": "end_turn", "usage": {"inputTokens": 2, "outputTokens": 67, "totalTokens": 69, "cacheReadInputTokenCount": 0, "cacheWriteInputTokenCount": 0}}
