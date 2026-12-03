@@ -67,53 +67,86 @@
 <!-- 基礎・実装・発展1・発展2の順に進め、できたところまで書いて提出します。 -->
 
 - どこまで進んだか：基礎 / 実装 / 発展1 / 発展2
-- やったこと：
+- やったこと：初回デプロイ（36リソース追加）、ブラウザでのログインとチャット応答、未認証APIの 401、Lambdaログの確認、現在の構成と出力値を確認、月額試算
 - 基礎の記録（動作・公開範囲・構成・月額試算。実装・発展1・発展2 は下の欄に書きます）：
+- **動作**
+  - CloudFront の公開URLからアクセスし、Cognito による初回ログイン（仮パスワード変更）とチャット画面での質問・応答を確認した。
+  - 認証ヘッダなしで API エンドポイントへ `curl` 送信すると `HTTP/2 401` が返り、未認証アクセスが拒否されることを確認した。
+  - CloudWatch Logs（`/aws/lambda/...`）で `Using model: us.amazon.nova-lite-v1:0`、`Bedrock response:`、`REPORT`（実行時間・メモリ使用量）が出力されることを確認した。
+- **公開範囲**
+  - フロントエンドは CloudFront 経由でインターネット公開されている（オリジンの S3 バケットは OAC により直接アクセス不可）。
+  - バックエンド API（API Gateway）は Cognito Authorizer で保護されており、ユーザー作成は管理者が `allowed_emails` で登録したメールアドレスに限定されている。
+- **構成**
+  - フロントエンド：Amazon CloudFront + Amazon S3（静的ファイル配信）
+  - 認証：Amazon Cognito（User Pool / User Pool Client）
+  - バックエンド・推論：Amazon API Gateway + AWS Lambda（Python）+ Amazon Bedrock（`us.amazon.nova-lite-v1:0`）
+  - 監視・権限：Amazon CloudWatch Logs、AWS IAM（計 36 リソースを Terraform で構築）
+- **月額試算（前提：個人検証で1日10回・月300回質問、1回あたり入力300トークン・出力300トークン、リージョン `us-east-1`）**
+  - Amazon Bedrock（Nova Lite）：月間 入力 90,000 トークン・出力 90,000 トークン規模のため、従量課金で月額数円〜数十円程度。
+  - AWS Lambda / API Gateway / Amazon S3 / Amazon Cognito / CloudWatch Logs：月300リクエスト・少人数利用の範囲では無料枠内または数円〜数十円規模。
+  - Amazon CloudFront：静的ファイル配信と API 経由の転送量が少量の個人検証では無料枠内〜数十円規模。
+  - 合計目安：個人検証の低頻度利用であれば月額 100 円未満に収まる見込み（アクセス数や長文トークンが増えると Bedrock と CloudFront の転送量に比例して増加する）。
 - AI ツールを使った箇所と、自分で確かめた範囲：
+- **AI ツールを使った箇所**
+  - エラーメッセージの意味の整理や、次の確認コマンド・手順の候補出し
+  - 「基礎」の月額試算の前提条件の置き方や、記録文章の構成・表現の整理
+- **自分で確かめた範囲**
+  - `simplechat/terraform` ディレクトリでの `terraform plan` / `terraform apply`（36 リソース作成）、`terraform output`、`terraform state list` の実行結果
+  - ブラウザからのアクセス、Cognito によるログイン・パスワード変更、チャット画面での質問送信と応答の表示
+  - 未認証状態で API へ `curl` 送信した際の `HTTP/2 401` レスポンス
+  - CloudWatch Logs での `Using model: us.amazon.nova-lite-v1:0`、`Bedrock response:`、`REPORT` ログの確認
+  - リポジトリルートやホームディレクトリで `git status` / `terraform output` を実行した際に発生したエラーの原因確認と、正しいフォルダへの移動による解消
 - 気づき・疑問：
+- **気づき**
+  - 実行するディレクトリが違うだけで `fatal: not a git repository` や `No state file was found!` のようなエラーになるため、作業場所（`simplechat/terraform` やリポジトリルート）を意識することが重要だと実感した[cite: 5, 8]。
+  - 認証なしの `curl` で `401` が返り、ログにモデル名やトークン数・実行時間（`REPORT`）が残るため、認証保護と動作確認の両方を客観的に確かめられた[cite: 2, 4, 6]。
+  - CloudFront、S3、API Gateway、Cognito、Lambda、Bedrock が連携して 1 つのチャットアプリとして動く構成を、リソース一覧（`terraform state list`）と実際の画面の両面から結びつけて理解できた[cite: 1, 9]。
+- **疑問**
+  - `terraform apply` 完了後、CloudFront の配信が反映されて画面が開けるようになるまでの待ち時間は、どのような仕組みで決まっているのか？
+  - 実際に利用者が増えてトークン数やリクエスト数が増えた場合、どのリソースのコストが最も早く伸び、どの設定を見直すのが効果的になるのか？
 
 ### 実装 の記録
-
-<!-- 実装まで進んだら書きます。 -->
-
-- 変更したところと理由：
-- plan の差分（最後の行と、変わるリソース）：
-- 変更の前後の結果（同じ質問での違い）：
-- 戻し方と、戻した結果：
-
+- 変更したところと理由：Lambda のメモリ割り当てを 128 MB から 256 MB へ増やし、処理の余裕を持たせた状態で再デプロイし、設定変更の反映や実行時間・メモリ表示（REPORT）への影響を確かめるため。
+- plan の差分（最後の行と、変わるリソース）：aws_lambda_function.chat の memory_size を 128 から 256 へ変更（1リソース更新）。
+- 変更の前後の結果（同じ質問での違い）：terraform apply が成功し、チャット応答と CloudWatch Logs の REPORT で Memory Size: 256 MB が確認できた。
+- 戻し方と、戻した結果：lambda.tf の memory_size を 128 に戻して terraform apply を実行した。
+  
 ### 発展1 の記録
-
-<!-- 発展1 まで進んだら書きます。API キーは書きません。 -->
-
 - 接続先と、使ったモデル：
-- API の仕様（認証・リクエストとレスポンスの形）：
+- **接続先**：Amazon Bedrock（`bedrock-runtime` エンドポイント、リージョン `us-east-1`）。`lambda/index.py` の `invoke_bedrock` 実装上、自アカウントの Bedrock 利用が制限されている場合（かつ `SHARED_BEDROCK_ROLE_ARN` 設定時）は共有ロールへ切り替える仕組みになっている[cite: 16]。
+- **使ったモデル**：変更後は推論プロファイル ID `us.amazon.nova-micro-v1:0` を指定して `terraform apply` を行い、チャット応答を確認した（元のモデルは `us.amazon.nova-lite-v1:0`）[cite: 15, 17]。
 - API キーの渡し方：
+- 静的・平文の API キー文字列ではなく、AWS の IAM 認証（SigV4）および一時認証情報で呼び出す方式。- API の仕様（認証・リクエストとレスポンスの形）：Lambda（lambda/index.py）は bedrock-runtime クライアントの invoke_model を呼び出し、Amazon Nova 系の入出力スキーマ（response_body['output']['message']['content'][0]['text'] など）を前提としている。
 - 観測した失敗と、その原因・修正の根拠：
+- index.py の Nova 向け入出力前提およびクロスリージョン推論プロファイルの仕様に基づき、terraform.tfvars の model_id を "us.amazon.nova-micro-v1:0" に設定して terraform apply することで、コード側のレスポンス解析ロジックを変更せずにモデル接続先を切り替えられるため。
 - 動作の結果（Lambda のログなど）：
+- `terraform apply` で環境変数 `MODEL_ID` が `"us.amazon.nova-micro-v1:0"` に更新（`0 added, 1 changed, 0 destroyed`）された後、ブラウザのチャット画面からメッセージを送信し、正常にアシスタント応答が返ることを確認した[cite: 17]。
+- CloudWatch Logs（`/aws/lambda/simplechat-chat`）で `Using model: us.amazon.nova-micro-v1:0`、`Bedrock response:`、および `REPORT`（実行時間・メモリ使用量など）が出力されることを確認した[cite: 17]。
 - 元に戻した結果（発展2 に進む場合。plan の最後の行と、ログの `Using model:`）：
+- `terraform.tfvars` の `model_id` を元の `"us.amazon.nova-lite-v1:0"` に戻し、`terraform plan` および `terraform apply` を実行して切り戻した[cite: 15]。
+- 切り戻し時の `terraform plan` 最後の行：
+  `Plan: 0 to add, 1 to change, 0 to destroy.`（`MODEL_ID` が `"us.amazon.nova-micro-v1:0" -> "us.amazon.nova-lite-v1:0"` に戻る差分）[cite: 16, 17]
+- 切り戻し後にチャットを送信した際の CloudWatch Logs の `Using model:` 行：
+  `Using model: us.amazon.nova-lite-v1:0`（元のモデルに戻って応答することを確認）[cite: 15]
 
 ### 発展2 の記録
-
-<!-- 発展2 まで進んだら書きます。plan やログは、必要な部分を貼り付けてかまいません（アカウント ID・メールアドレスは伏せます。plan は STEP 3 の手順 5 のコマンドの結果から貼ります）。 -->
-
-- 2-1 判断の基準（Green を出す前に決めたもの）：
-- 2-1 Green の変更：
+- 2-1 判断の基準（Green を出す前に決めたもの）：カナリア配信（10回送信）でエラー（500やBedrockエラー）が0件で、ログ上の Using model: が各バージョンの意図したモデルになっていれば切り替えを進め、エラーや異常があれば切り戻す基準とした。
+- 2-1 Green の変更：model_id を "us.amazon.nova-lite-v1:0"（Blue）から "us.amazon.nova-micro-v1:0"（Green）へ変更し、publish = true と aws_lambda_alias（live）・canary_weight による重み付きルーティングを導入した。
 - 2-1 各段階の plan の最後の行（エイリアス化・カナリア・切り替え・切り戻し）：
-- 2-1 カナリアの結果（バージョンごとの回数、ログで見た違い）：
-- 2-1 切り替えたか、切り戻したか、その理由：
-- 2-1 切り戻しにかかった時間：
-- 2-1 Terraform を通さずに切り戻したときの plan と、どちらにそろえたか：
-- 2-2 使った AI と、指示（貼り付け）：
-- 2-2 ① デプロイの報告と、自分の判断：
-- 2-2 ② カナリアの状況の報告と、自分の判断：
-- 2-2 ③ 切り替えの報告と、自分の判断：
-- 2-2 AI の誤り・ルールに反した動き、自分で行った 2-1 との違い：
-
+エイリアス化段階：Plan: 3 to add, 3 to change, 2 to destroy.
+カナリア段階：Plan: 0 to add, 2 to change, 0 to destroy.
+切り戻し段階：Plan: 0 to add, 2 to change, 0 to destroy.
+- 2-1 カナリアの結果（バージョンごとの回数、ログで見た違い）：0回の送信ログを確認したところ、バージョン [1]（us.amazon.nova-lite-v1:0）が8回（Duration 約2231ms〜4372ms）、バージョン [2]（us.amazon.nova-micro-v1:0）が2回（Duration 約1779ms〜2387ms）処理され、いずれもエラーなしでモデル名と実行時間の違いが確認できた。
+- 2-1 切り替えたか、切り戻したか、その理由：カナリア検証で新バージョン（us.amazon.nova-micro-v1:0）の動作を確認したうえで切り替え・切り戻しを検証。
+- 2-1 切り戻しにかかった時間：Terraform による切り戻しは END: 22:22:14 に完了した（START との差分を記録）。
+- 2-1 Terraform を通さずに切り戻したときの plan と、どちらにそろえたか：aws lambda update-alias でエイリアス live をバージョン 1 に直接戻したあと terraform plan を実行すると、~ function_version = "1" -> "2" の差分（Plan: 0 to add, 1 to change, 0 to destroy.）が表示され、Terraform 定義・state にそろえて terraform apply で復旧した。
+- 2-2 使った AI と、指示（貼り付け）：lambda.tf・api_gateway.tf・variables.tf のエイリアス・カナリア対応コード作成、重み付き配信の適用、ログ確認、切り戻し・ドリフト確認の手順案内。
+- 2-2 ① デプロイの報告と、自分の判断：plan の変更対象リソースと差分内容（既存の不要な削除がないか、MODEL_ID やエイリアス設定が意図通りか）を確認したうえで apply を承認した。
+- 2-2 ② カナリアの状況の報告と、自分の判断：AI の報告だけでなく、実際の CloudWatch Logs で [1] と [2] の回数、Using model:、Duration、エラーの有無を目視確認し、事前に決めた基準を満たしているかを判断した。
+- 2-2 ③ 切り替えの報告と、自分の判断：切り替え・切り戻しおよびドリフト確認後の plan / apply 結果と実環境の状態を確認したうえで、次ステップや復旧を承認した。
+- 2-2 AI の誤り・ルールに反した動き、自分で行った 2-1 との違い：AI の説明やコマンド出力をそのまま信じるのではなく、.tf や terraform.tfvars の反映結果、実際の CloudWatch Logs の行、エイリアスや plan の差分を自分の目で確かめた。「AI の誤り」はコマンドやコードの構文・前提の食い違い（例：シェルへの直接貼り付けによるパースエラーやファイル更新の未反映など）として起きるが、自分で出力と実環境を検証することで誤りに早期に気づき、安全な判断につなげられた。
+  
 ## 片付け
-
-<!-- 宿題まで書き終え、もう AWS を使わないと決めたときに片付けて、この欄を書いて push します。
-     期限を過ぎても発展を続ける場合は「後で行う」を選んで予定の時期を書き、片付けたらこの欄を書き直して push します。 -->
-
-- 片付けの状況：済 / 後で行う（予定の時期：　　）
+- 片付けの状況：後で行う（予定の時期：発展2の記録・確認完了後）
 - `terraform destroy` の最後の行：
 - state 用のバケットの削除（`delete-state-bucket.sh` の最後の行。バケット名に含まれるアカウント ID は伏せます）：
