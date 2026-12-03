@@ -8,6 +8,25 @@
 - STEP 3 の plan のうち、`aws_lambda_function.chat` のブロック（`# aws_lambda_function.chat will be created` の行から、対応する `}` まで）：
 
 ```text
+AWS Lambdaの主な作成内容は以下のとおり。
+# aws_lambda_function.chat will be created
++ resource "aws_lambda_function" "chat" {
+    + filename      = "./.build/chat_lambda.zip"
+    + function_name = "simplechat-chat"
+    + handler       = "index.lambda_handler"
+    + memory_size   = 128
+    + package_type  = "Zip"
+    + region        = "us-east-1"
+    + runtime       = "python3.14"
+    + timeout       = 30
+
+    + environment {
+        + variables = {
+            + "MODEL_ID" = "us.amazon.nova-lite-v1:0"
+            + "SHARED_BEDROCK_ROLE_ARN" = "arn:aws:iam::<ACCOUNT_ID>:role/simplechat-shared-bedrock"
+        }
+    }
+}
 
 ```
 
@@ -17,6 +36,48 @@
 - STEP 5 の Lambda のログ（STEP 5 の手順 7 のコマンドで表示された行）：
 
 ```text
+TerraformによるAWSリソースの作成は正常に完了した。
+
+Apply complete! Resources: 36 added, 0 changed, 0 destroyed.
+CloudFront distribution ID：
+
+E1X4A59HXQ9P72
+
+
+認証情報を付けずにチャットAPIへPOSTリクエストを送信した結果、以下の応答が返った。
+
+HTTP/2 401
+x-amzn-errortype: UnauthorizedException
+認証されていない利用者からのAPIアクセスが拒否されることを確認した。
+
+
+ログイン後、チャット画面から質問を送信したところ、Amazon Bedrockから正常に回答が返った。
+
+質問：
+
+クラウドとは何ですか。1文で説明してください。
+回答：
+
+クラウドとは、インターネットを通じてリモートサーバー上でデータやアプリケーションを管理・提供するサービスのことです。
+
+
+CloudWatch Logsで、使用モデル、Amazon Bedrockの応答及びLambdaの実行状況を確認した。
+
+Using model: us.amazon.nova-lite-v1:0
+Bedrock response:
+stopReason: end_turn
+inputTokens: 14
+outputTokens: 28
+totalTokens: 42
+cacheReadInputTokenCount: 0
+cacheWriteInputTokenCount: 0
+REPORT
+Duration: 2757.88 ms
+Billed Duration: 3152 ms
+Memory Size: 128 MB
+Max Memory Used: 90 MB
+Init Duration: 393.60 ms
+Switching to the shared Bedrock roleというログは表示されなかったため、自分のAWSアカウントで利用可能なAmazon Nova Liteが直接使用されたと考えられる。
 
 ```
 
