@@ -31,7 +31,7 @@
       + signing_job_arn                = (known after apply)
       + signing_profile_version_arn    = (known after apply)
       + skip_destroy                   = false
-      + source_code_hash               = "97za2F2JQ5p2DkQFhVZZKgsRebHPIPoM="
+      + source_code_hash               = "97za2F2JQ5p2DkQFhVZZKgsRebHPG5rElraaqnXIPoM="
       + source_code_size               = (known after apply)
       + tags_all                       = {
           + "Environment" = "Dev"
@@ -60,7 +60,7 @@
 
 - STEP 4 の apply の最後の行：website_bucket_name = "simplechat-web-469941dc38bc1d0ebd5ab2da13"
 - STEP 4 の `cloudfront_distribution_id`："E2BPZMRG3P0GJ7"
-- STEP 5 のログイン前の API の結果（`curl` の 1 行目）： HTTP/2 401
+- STEP 5 のログイン前の API の結果（`curl` の 1 行目）： 401 
 - STEP 5 の Lambda のログ（STEP 5 の手順 7 のコマンドで表示された行）：
 
 ```2026-12-03T13:43:31.278000+00:00 2026/12/03/[$LATEST]69d41f95895642e086dd4b0bc2957a07 Bedrock response: {"output": {"message": {"content": [{"text": "私はAIアシスタントです。何か質問やお手伝いできることがあれば、どうぞお気軽に教えてください。例えば、情報の提供、アドバイス、特定のタスクの支援など、さまざまな方法でサポートすることができます。何か具体的なリクエストがありますか？"}], "role": "assistant"}}, "stopReason": "end_turn", "usage": {"inputTokens": 2, "outputTokens": 67, "totalTokens": 69, "cacheReadInputTokenCount": 0, "cacheWriteInputTokenCount": 0}}
@@ -89,10 +89,20 @@
 
 <!-- 実装まで進んだら書きます。 -->
 
-- 変更したところと理由：
-- plan の差分（最後の行と、変わるリソース）：
-- 変更の前後の結果（同じ質問での違い）：
-- 戻し方と、戻した結果：
+- 変更したところと理由：ambda/index.pyの「MAX_HISTORY_MESSAGES 」を0に変更し、履歴を使用しない場合の影響を検証できるか試みた。ユーザーとして使用している際、履歴があることで便利な場合もある反面、不便になるケースもあるため設定が変えられると利便性が上がると考えた。
+- plan の差分（最後の行と、変わるリソース）：- MAX_HISTORY_MESSAGES = 20
++ MAX_HISTORY_MESSAGES = 0
+
+- 変更の前後の結果（同じ質問での違い）：以下の質問を行なったが回答は同じであった。Q1 で行なったA君の「文学部で哲学」を前提とした回答であった。「「MAX_HISTORY_MESSAGES」を0にしても、過去の会話の記録は持ってしまっている。
+Q1 : 学部生のA君は修士課程でMI研究室でAIの研究をしたいと考えています。現在は文学部で哲学を専攻しています。入試対策の本を教えて下さい。
+Q2:学部生のA君の進学後の研究テーマとしての候補を考えて下さい。
+Q3:学部生のA君の卒論のテーマを考えて下さい。進学先は考慮しなくても良いです。
+Q4:学部生のA君の専攻は？
+
+- 戻し方と、戻した結果：変更したファイルを元に戻し、「sso login --profile lecture-practical-ai-engineering --use-device-code」を行い承認をした。その後、「terraform plan -out=day7.tfplan
+terraform apply day7.tfplan」を行い元に戻した。元々回答内容自体は変化がなかったが、依然同じ結果が再現された。
+
+追記：２箇所以上の変更になるが、上記に加えて、「# 新しいほうから MAX_HISTORY_MESSAGES 件だけ使う。」の箇所で、「if MAX_HISTORY_MESSAGES == 0: history = [] else: history = conversation_history[-MAX_HISTORY_MESSAGES:] while history and history[0]["role"] != "user": history = history[1:]」としたことで、会話において過去の履歴を参照しなくなった。Q4であれば正しく解答ができていたのが、「申し訳ありませんが、あなたから提供された情報だけでは、学部生のA君の専攻を特定することはできません。」という回答になった。
 
 ### 発展1 の記録
 
