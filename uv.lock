@@ -26,7 +26,7 @@ dev = [
 requires-dist = [
     { name = "google-genai", specifier = "==2.31.0" },
     { name = "pydantic-ai-slim", extras = ["google", "mcp"], specifier = "==2.57.0" },
-    { name = "sqlite-vec", specifier = ">=0.1.9" },
+    { name = "sqlite-vec", specifier = "==0.1.9" },
 ]
 
 [package.metadata.requires-dev]

@@ -128,7 +128,6 @@ def search_graph(query: str) -> str:
     except APIError as e:
         return json.dumps({"error": api_error_message(e.code)}, ensure_ascii=False)
 
-
 def make_quiz(lecture: int | None = None) -> str:
     """用語集から確認問題を1問作る。
 

@@ -6,10 +6,17 @@ app/mcp_servers.json の glossary サーバーを実際に起動し（stdio）�
 
 import json
 
+import pytest
 from pydantic_ai.messages import ToolCallPart, ToolReturnPart
 from pydantic_ai.models.test import TestModel
 
-from app.agent import MCP_CONFIG, build_mcp_agent
+from app.mcp_agent import (
+    MCP_CONFIG,
+    ConfigError,
+    build_mcp_agent,
+    describe_servers,
+    read_config,
+)
 
 GLOSSARY_TOOL = "glossary_search_glossary"  # 設定ファイルのサーバー名 "glossary" が前に付く
 QUIZ_TOOL = "glossary_make_quiz"
@@ -50,6 +57,40 @@ def test_glossary_result_comes_back_through_mcp(tmp_path):
     assert result.output
 
 
+def test_describe_servers_tells_command_from_url(tmp_path):
+    """コマンドで起動するサーバーと、URL で接続するサーバーを、表示で見分けられる。"""
+    path = tmp_path / "mcp_servers.json"
+    path.write_text(
+        json.dumps(
+            {
+                "mcpServers": {
+                    "glossary": {"command": "uv", "args": ["run", "python", "-m", "app.mcp_server"]},
+                    "aws": {"url": "https://knowledge-mcp.global.api.aws"},
+                }
+            }
+        ),
+        encoding="utf-8",
+    )
+    assert describe_servers(path) == [
+        "[server] glossary: コマンドで起動（uv run python -m app.mcp_server）",
+        "[server] aws: URL に接続（https://knowledge-mcp.global.api.aws）",
+    ]
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ('{"mcpServers": {"a": {"command": "uv"} "b": {"url": "https://example.com"}}}', "JSON の書き方の誤り"),
+        ('{"servers": {}}', '"mcpServers" がありません'),
+        ('{"mcpServers": {"a": {"args": []}}}', '"command" も "url" もありません'),
+    ],
+)
+def test_config_mistakes_are_reported_in_words(tmp_path, text, expected):
+    """設定ファイルの書き間違いは、どこをどう直すかが分かる言葉で知らせる。"""
+    path = tmp_path / "mcp_servers.json"
+    path.write_text(text, encoding="utf-8")
+    with pytest.raises(ConfigError, match=expected):
+        read_config(path)
 def test_quiz_comes_back_through_mcp(tmp_path):
     model = TestModel(call_tools=[QUIZ_TOOL])
     result = build_mcp_agent(_glossary_only_config(tmp_path)).run_sync("確認問題を出して", model=model)
