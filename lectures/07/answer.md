@@ -89,10 +89,20 @@
 
 <!-- 実装まで進んだら書きます。 -->
 
-- 変更したところと理由：
-- plan の差分（最後の行と、変わるリソース）：
-- 変更の前後の結果（同じ質問での違い）：
-- 戻し方と、戻した結果：
+- 変更したところと理由：ambda/index.pyの「MAX_HISTORY_MESSAGES 」を0に変更し、履歴を使用しない場合の影響を検証できるか試みた。ユーザーとして使用している際、履歴があることで便利な場合もある反面、不便になるケースもあるため設定が変えられると利便性が上がると考えた。
+- plan の差分（最後の行と、変わるリソース）：- MAX_HISTORY_MESSAGES = 20
++ MAX_HISTORY_MESSAGES = 0
+
+- 変更の前後の結果（同じ質問での違い）：以下の質問を行なったが回答は同じであった。Q1 で行なったA君の「文学部で哲学」を前提とした回答であった。「「MAX_HISTORY_MESSAGES」を0にしても、過去の会話の記録は持ってしまっている。
+Q1 : 学部生のA君は修士課程でMI研究室でAIの研究をしたいと考えています。現在は文学部で哲学を専攻しています。入試対策の本を教えて下さい。
+Q2:学部生のA君の進学後の研究テーマとしての候補を考えて下さい。
+Q3:学部生のA君の卒論のテーマを考えて下さい。進学先は考慮しなくても良いです。
+Q4:学部生のA君の専攻は？
+
+- 戻し方と、戻した結果：変更したファイルを元に戻し、「sso login --profile lecture-practical-ai-engineering --use-device-code」を行い承認をした。その後、「terraform plan -out=day7.tfplan
+terraform apply day7.tfplan」を行い元に戻した。元々回答内容自体は変化がなかったが、依然同じ結果が再現された。
+
+追記：２箇所以上の変更になるが、上記に加えて、「# 新しいほうから MAX_HISTORY_MESSAGES 件だけ使う。」の箇所で、「if MAX_HISTORY_MESSAGES == 0: history = [] else: history = conversation_history[-MAX_HISTORY_MESSAGES:] while history and history[0]["role"] != "user": history = history[1:]」としたことで、会話において過去の履歴を参照しなくなった。Q4であれば正しく解答ができていたのが、「申し訳ありませんが、あなたから提供された情報だけでは、学部生のA君の専攻を特定することはできません。」という回答になった。
 
 ### 発展1 の記録
 
