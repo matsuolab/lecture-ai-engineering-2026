@@ -77,11 +77,48 @@
 
 <!-- 基礎・実装・発展1・発展2の順に進め、できたところまで書いて提出します。 -->
 
-- どこまで進んだか：基礎 / 実装 / 発展1 / 発展2
-- やったこと：
+- どこまで進んだか：基礎 
+- やったこと：モデルの変更 lite => micro
 - 基礎の記録（動作・公開範囲・構成・月額試算。実装・発展1・発展2 は下の欄に書きます）：
-- AI ツールを使った箇所と、自分で確かめた範囲：
+```
+
+Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  ~ update in-place
+
+Terraform will perform the following actions:
+
+  # aws_lambda_function.chat will be updated in-place
+  ~ resource "aws_lambda_function" "chat" {
+        id                             = "simplechat-chat"
+        tags                           = {}
+        # (32 unchanged attributes hidden)
+
+      ~ environment {
+          ~ variables = {
+              ~ "MODEL_ID"                = "us.amazon.nova-lite-v1:0" -> "us.amazon.nova-micro-v1:0"
+                # (1 unchanged element hidden)
+            }
+        }
+
+        # (3 unchanged blocks hidden)
+    }
+
+Plan: 0 to add, 1 to change, 0 to destroy.
+
+Changes to Outputs:
+  ~ model_id                   = "us.amazon.nova-lite-v1:0" -> "us.amazon.nova-micro-v1:0"
+```
+```
+lite：usage: {"inputTokens": 68, "outputTokens": 291, "totalTokens": 359, "cacheReadInputTokenCount": 0, "cacheWriteInputTokenCount": 0}}
+micro：usage: {"inputTokens": 5, "outputTokens": 215, "totalTokens": 220, "cacheReadInputTokenCount": 0, "cacheWriteInputTokenCount": 0}}
+```
+- AI ツールを使った箇所と、自分で確かめた範囲： 
+  - microの方が回答がシンプル。tokens数も少ない
+  - liteとmicroで同じ質問数/token数としたとしても、5000円ぐらいの差が発生する
+  - liteとmicroでは主となる用途が異なる。microは入力がtextのみで、liteはテキスト、画像、動画などマルチに利用できる。要約、分類、抽出、チャット、短い文章生成はmicroでも可能であるが、画像解析、文書・動画の理解、一般的な生成はliteが優れている。高速で処理したいテキストレベルのみであれば、microがコスト的にメリットがある。
 - 気づき・疑問：
+  - 選択するモデルによって費用が異なる。コストメリットも踏まえた、用途に応じた使い分けが必要。
 
 ### 実装 の記録
 
@@ -125,6 +162,6 @@
 <!-- 宿題まで書き終え、もう AWS を使わないと決めたときに片付けて、この欄を書いて push します。
      期限を過ぎても発展を続ける場合は「後で行う」を選んで予定の時期を書き、片付けたらこの欄を書き直して push します。 -->
 
-- 片付けの状況：済 / 後で行う（予定の時期：　　）
-- `terraform destroy` の最後の行：
-- state 用のバケットの削除（`delete-state-bucket.sh` の最後の行。バケット名に含まれるアカウント ID は伏せます）：
+- 片付けの状況：済 
+- `terraform destroy` の最後の行：Destroy complete! Resources: 36 destroyed.
+- state 用のバケットの削除（`delete-state-bucket.sh` の最後の行。バケット名に含まれるアカウント ID は伏せます）：バケット simplechat-tfstate-XXXXXXXXX-us-east-1 を削除しました。
