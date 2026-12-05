@@ -1,0 +1,27 @@
+[1mdiff --git a/simplechat/lambda/index.py b/simplechat/lambda/index.py[m
+[1mindex c8cc79a..f209f3c 100644[m
+[1m--- a/simplechat/lambda/index.py[m
+[1m+++ b/simplechat/lambda/index.py[m
+[36m@@ -86,7 +86,7 @@[m [mdef invoke_bedrock(**kwargs):[m
+ [m
+ # 1 回のリクエストで受け付ける量の上限（Bedrock の料金が増えすぎないようにする）[m
+ MAX_MESSAGE_CHARS = 4000     # 1 つのメッセージの文字数[m
+[31m-MAX_HISTORY_MESSAGES = 20    # モデルに送る会話の履歴の数（古いものから捨てる）[m
+[32m+[m[32mMAX_HISTORY_MESSAGES = 0    # モデルに送る会話の履歴の数（古いものから捨てる）[m
+ [m
+ # 画面に返す HTTP ヘッダー（CORS）[m
+ RESPONSE_HEADERS = {[m
+[36m@@ -137,7 +137,12 @@[m [mdef parse_request(event):[m
+ [m
+     # 新しいほうから MAX_HISTORY_MESSAGES 件だけ使う。[m
+     # 会話はユーザーの発言から始める必要があるので、先頭の assistant は捨てる[m
+[31m-    history = conversation_history[-MAX_HISTORY_MESSAGES:][m
+[32m+[m
+[32m+[m[32m    if MAX_HISTORY_MESSAGES == 0:[m
+[32m+[m[32m        history = [][m
+[32m+[m[32m    else:[m
+[32m+[m[32m        history = conversation_history[-MAX_HISTORY_MESSAGES:][m
+[32m+[m
+     while history and history[0]["role"] != "user":[m
+         history = history[1:][m
+ [m
