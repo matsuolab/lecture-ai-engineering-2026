@@ -1,26 +1,31 @@
 # lambda/index.py
 import json
 import os
+import re
+import urllib.error
+import urllib.parse
+import urllib.request
+
 import boto3
-import re  # 正規表現モジュールをインポート
-from botocore.exceptions import ClientError
 
 
 # Lambda コンテキストからリージョンを抽出する関数
 def extract_region_from_arn(arn):
     # ARN 形式: arn:aws:lambda:region:account-id:function:function-name
-    match = re.search('arn:aws:lambda:([^:]+):', arn)
+    match = re.search(r"arn:aws:lambda:([^:]+):", arn)
     if match:
         return match.group(1)
     return "us-east-1"  # デフォルト値
 
-# グローバル変数としてクライアントを初期化（初期値）
-bedrock_client = None
 
-# モデルID
-MODEL_ID = os.environ.get("MODEL_ID", "us.amazon.nova-lite-v1:0")
+secrets_manager_client = None
+cached_gemini_api_key = None
 
-# 1 回のリクエストで受け付ける量の上限（Bedrock の料金が増えすぎないようにする）
+MODEL_ID = os.environ.get("MODEL_ID", "gemini-3.5-flash-lite")
+GEMINI_API_KEY_SECRET_ARN = os.environ.get("GEMINI_API_KEY_SECRET_ARN")
+GEMINI_API_URL = "https://generativelanguage.googleapis.com/v1beta/models/{}:generateContent"
+
+# 1 回のリクエストで受け付ける量の上限
 MAX_MESSAGE_CHARS = 4000     # 1 つのメッセージの文字数
 MAX_HISTORY_MESSAGES = 20    # モデルに送る会話の履歴の数（古いものから捨てる）
 
@@ -80,81 +85,94 @@ def parse_request(event):
     return message, history
 
 
+def get_gemini_api_key(context):
+    global secrets_manager_client, cached_gemini_api_key
+
+    if cached_gemini_api_key is not None:
+        return cached_gemini_api_key
+    if not GEMINI_API_KEY_SECRET_ARN:
+        raise RuntimeError("GEMINI_API_KEY_SECRET_ARN environment variable is required")
+
+    if secrets_manager_client is None:
+        region = extract_region_from_arn(context.invoked_function_arn)
+        secrets_manager_client = boto3.client("secretsmanager", region_name=region)
+
+    secret = secrets_manager_client.get_secret_value(
+        SecretId=GEMINI_API_KEY_SECRET_ARN
+    ).get("SecretString")
+    if not isinstance(secret, str) or not secret.strip():
+        raise RuntimeError("Gemini API key secret does not contain a string value")
+
+    cached_gemini_api_key = secret.strip()
+    return cached_gemini_api_key
+
+
 def lambda_handler(event, context):
     try:
-        # コンテキストから実行リージョンを取得し、クライアントを初期化
-        global bedrock_client
-        if bedrock_client is None:
-            region = extract_region_from_arn(context.invoked_function_arn)
-            bedrock_client = boto3.client('bedrock-runtime', region_name=region)
-            print(f"Initialized Bedrock client in region: {region}")
-
         # event には、ログインのトークン（Authorization ヘッダー）やメールアドレスが
         # 含まれるため、ログにはそのまま書かない
 
         # リクエストボディの解析
         message, conversation_history = parse_request(event)
 
-        print("Processing message:", message)
-        print("Using model:", MODEL_ID)
+        print("Using Gemini model:", MODEL_ID)
 
-        # 会話履歴を使用
         messages = conversation_history.copy()
+        messages.append({"role": "user", "content": message})
 
-        # ユーザーメッセージを追加
-        messages.append({
-            "role": "user",
-            "content": message
-        })
+        # 画面側の assistant を Gemini の model に変換して履歴を送る
+        contents = [
+            {
+                "role": "model" if msg["role"] == "assistant" else "user",
+                "parts": [{"text": msg["content"]}],
+            }
+            for msg in messages
+        ]
 
-        # Nova Liteモデル用のリクエストペイロードを構築
-        # 会話履歴を含める
-        bedrock_messages = []
-        for msg in messages:
-            if msg["role"] == "user":
-                bedrock_messages.append({
-                    "role": "user",
-                    "content": [{"text": msg["content"]}]
-                })
-            elif msg["role"] == "assistant":
-                bedrock_messages.append({
-                    "role": "assistant",
-                    "content": [{"text": msg["content"]}]
-                })
-
-        # invoke_model用のリクエストペイロード
         request_payload = {
-            "messages": bedrock_messages,
-            "inferenceConfig": {
-                "maxTokens": 512,
-                "stopSequences": [],
+            "contents": contents,
+            "generationConfig": {
+                "maxOutputTokens": 512,
                 "temperature": 0.7,
                 "topP": 0.9
             }
         }
-
-        # ensure_ascii=False：日本語を \uXXXX ではなく、読める文字のままログに書く
-        print("Calling Bedrock invoke_model API with payload:", json.dumps(request_payload, ensure_ascii=False))
-
-        # invoke_model APIを呼び出し
-        response = bedrock_client.invoke_model(
-            modelId=MODEL_ID,
-            body=json.dumps(request_payload),
-            contentType="application/json"
+        #モデルにリクエストを送信
+        model_name = urllib.parse.quote(MODEL_ID, safe=".-_")
+        request = urllib.request.Request(
+            GEMINI_API_URL.format(model_name),
+            data=json.dumps(request_payload).encode("utf-8"),
+            headers={
+                "Content-Type": "application/json",
+                "x-goog-api-key": get_gemini_api_key(context),
+            },
+            method="POST",
         )
 
-        # レスポンスを解析
-        response_body = json.loads(response['body'].read())
-        print("Bedrock response:", json.dumps(response_body, default=str, ensure_ascii=False))
+        try:
+            with urllib.request.urlopen(request, timeout=25) as response:
+                response_body = json.loads(response.read().decode("utf-8"))
+        except urllib.error.HTTPError as error:
+            print(f"Gemini API returned HTTP {error.code}")
+            raise RuntimeError(
+                f"Gemini API request failed with HTTP {error.code}"
+            ) from error
+        except urllib.error.URLError as error:
+            print("Gemini API connection failed:", error.reason)
+            raise RuntimeError("Gemini API connection failed") from error
 
-        # 応答の検証
-        if not response_body.get('output') or not response_body['output'].get('message') or not response_body['output']['message'].get('content'):
-            raise Exception("No response content from the model")
+        candidates = response_body.get("candidates")
+        if not isinstance(candidates, list) or not candidates:
+            raise RuntimeError("No candidates in Gemini API response")
+        parts = candidates[0].get("content", {}).get("parts", [])
+        if not parts or not isinstance(parts[0].get("text"), str):
+            raise RuntimeError("No text content in Gemini API response")
 
-        # アシスタントの応答を取得
-        assistant_response = response_body['output']['message']['content'][0]['text']
+        assistant_response = parts[0]["text"]
+        usage_metadata = response_body.get("usageMetadata")
+        print("Gemini token usage:", json.dumps(usage_metadata, ensure_ascii=False))
 
-        # アシスタントの応答を会話履歴に追加
+        # 画面が使う履歴の role は assistant のままにする
         messages.append({
             "role": "assistant",
             "content": assistant_response
@@ -164,7 +182,8 @@ def lambda_handler(event, context):
         return make_response(200, {
             "success": True,
             "response": assistant_response,
-            "conversationHistory": messages
+            "conversationHistory": messages,
+            "usageMetadata": usage_metadata
         })
 
     except BadRequest as error:
