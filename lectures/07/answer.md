@@ -7,18 +7,83 @@
 - STEP 3 の plan の最後の行：
 - STEP 3 の plan のうち、`aws_lambda_function.chat` のブロック（`# aws_lambda_function.chat will be created` の行から、対応する `}` まで）：
 
-```text
+     ```text
+     # aws_lambda_function.chat will be created
+     + resource "aws_lambda_function" "chat" {
+          + architectures                  = (known after apply)
+          + arn                            = (known after apply)
+          + code_sha256                    = (known after apply)
+          + filename                       = "./.build/chat_lambda.zip"
+          + function_name                  = "simplechat-chat"
+          + handler                        = "index.lambda_handler"
+          + id                             = (known after apply)
+          + invoke_arn                     = (known after apply)
+          + last_modified                  = (known after apply)
+          + memory_size                    = 128
+          + package_type                   = "Zip"
+          + publish                        = false
+          + qualified_arn                  = (known after apply)
+          + qualified_invoke_arn           = (known after apply)
+          + region                         = "us-east-1"
+          + reserved_concurrent_executions = -1
+          + response_streaming_invoke_arn  = (known after apply)
+          + role                           = (known after apply)
+          + runtime                        = "python3.14"
+          + signing_job_arn                = (known after apply)
+          + signing_profile_version_arn    = (known after apply)
+          + skip_destroy                   = false
+          + source_code_hash               = "97za2F2JQ5p2DkQFhVZZKgsRebHPG5rElraaqnXIPoM="
+          + source_code_size               = (known after apply)
+          + tags_all                       = {
+               + "Environment" = "Dev"
+               + "ManagedBy"   = "Terraform"
+               + "Project"     = "simplechat"
+          }
+          + timeout                        = 30
+          + version                        = (known after apply)
 
-```
+          + environment {
+               + variables = {
+               + "MODEL_ID"                = "us.amazon.nova-lite-v1:0"
+               + "SHARED_BEDROCK_ROLE_ARN" = "arn:aws:iam::<ACCOUNT_ID>:role/simplechat-shared-bedrock"
+               }
+          }
+
+          + ephemeral_storage (known after apply)
+
+          + logging_config (known after apply)
+
+          + tracing_config (known after apply)
+     }
+     ```
 
 - STEP 4 の apply の最後の行：
+  
+  ```
+  Apply complete! Resources: 36 added, 0 changed, 0 destroyed.
+  ```
+
 - STEP 4 の `cloudfront_distribution_id`：
+  ```
+  `cloudfront_distribution_id`: "EHLK2U8PU31OB"
+  ```
+
 - STEP 5 のログイン前の API の結果（`curl` の 1 行目）：
+     ```text
+     HTTP/2 401 
+     ```
+
+
 - STEP 5 の Lambda のログ（STEP 5 の手順 7 のコマンドで表示された行）：
-
-```text
-
-```
+     ```
+     $ aws logs tail "/aws/lambda/$(terraform output -raw chat_lambda_function_name)" --since 10m   --filter-pattern '?"Using model" ?"Bedrock response" ?REPORT'
+     2026-12-05T03:33:41.660000+00:00 2026/12/05/[$LATEST]77edcb3438e4400eb5f43e9176b966e7 Using model: us.amazon.nova-lite-v1:0
+     2026-12-05T03:33:45.665000+00:00 2026/12/05/[$LATEST]77edcb3438e4400eb5f43e9176b966e7 Bedrock response: {"output": {"message": {"content": [{"text": "こんにちは！今日はどんなことをお手伝いできるでしょうか？質問や話題があれば、ぜひ教えてくださいね！"}], "role": "assistant"}}, "stopReason": "end_turn", "usage": {"inputTokens": 968, "outputTokens": 27, "totalTokens": 995, "cacheReadInputTokenCount": 0, "cacheWriteInputTokenCount": 0}}
+     2026-12-05T03:33:45.667000+00:00 2026/12/05/[$LATEST]77edcb3438e4400eb5f43e9176b966e7 REPORT RequestId: 1316f3a5-6f64-4fe0-a0dc-215c8e11863a    Duration: 5756.12 ms    Billed Duration: 6108 ms Memory Size: 128 MB      Max Memory Used: 92 MB  Init Duration: 351.26 ms
+     2026-12-05T03:33:50.716000+00:00 2026/12/05/[$LATEST]77edcb3438e4400eb5f43e9176b966e7 Using model: us.amazon.nova-lite-v1:0
+     2026-12-05T03:33:52.098000+00:00 2026/12/05/[$LATEST]77edcb3438e4400eb5f43e9176b966e7 Bedrock response: {"output": {"message": {"content": [{"text": "そうですね、今日はいい天気ですね！天気の良さを楽しみながら、外出やアクティビティを楽しむのもいいですね。\n\n天気の良い日は、日光を浴びて気分が晴れやかになったり、体内時計が整ったりする効果があります。また、外で活動することで、ストレスを軽減したり、体を動かしたりする効果もあります。\n\n天気の良い日は、散歩やジョギング、サイクリング、ピクニック、スポーツ観戦など、さまざまなアクティビティを楽しむことができます。また、天気の良い日は、屋外でのワークショップやイベントも開催されることが多いので、地域のイベントカレンダーをチェックしてみるのもいいかもしれません。\n\n天気の良い日は、自然の美しさを堪能したり、リフレッシュしたりする絶好の機会です。ぜひ、天気の良さを存分に楽しんでくださいね！"}], "role": "assistant"}}, "stopReason": "end_turn", "usage": {"inputTokens": 1005, "outputTokens": 202, "totalTokens": 1207, "cacheReadInputTokenCount": 0, "cacheWriteInputTokenCount": 0}}
+     2026-12-05T03:33:52.100000+00:00 2026/12/05/[$LATEST]77edcb3438e4400eb5f43e9176b966e7 REPORT RequestId: 906a8ba2-770e-42a6-960f-e5fc0b1b1de0    Duration: 1385.10 ms    Billed Duration: 1386 ms Memory Size: 128 MB      Max Memory Used: 92 MB
+     ```
 
 - 気づき・疑問：
 
