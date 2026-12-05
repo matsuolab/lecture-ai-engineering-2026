@@ -38,13 +38,25 @@
 
 ### 実装 の記録
 
-<!-- 実装まで進んだら書きます。 -->
+### 1. 変更内容と Terraform 実行結果
+- **変更対象**：`simplechat/terraform/terraform.tfvars` に `model_id` を追加し、`us.amazon.nova-lite-v1:0` から `us.amazon.nova-micro-v1:0` へ変更。
+- **変更時の `terraform plan`**：`aws_lambda_function.chat` の環境変数 `MODEL_ID` が `"us.amazon.nova-lite-v1:0" -> "us.amazon.nova-micro-v1:0"` となる `~ update in-place` を確認（`Plan: 0 to add, 1 to change, 0 to destroy.`）。
+- **変更時の `terraform apply`**：`Apply complete! Resources: 0 added, 1 changed, 0 destroyed.` で反映。
 
-- 変更したところと理由：
-- plan の差分（最後の行と、変わるリソース）：
-- 変更の前後の結果（同じ質問での違い）：
-- 戻し方と、戻した結果：
+### 2. 同一質問での比較結果
+- **質問文**：`おはようございます。お名前はなんですか、よろしくお願いします`
 
+| 比較項目 | 変更前（`us.amazon.nova-lite-v1:0`） | 変更後（`us.amazon.nova-micro-v1:0`） |
+| :--- | :--- | :--- |
+| **応答内容** | 「おはようございます！こちらはAIアシスタントで、お手伝いができれば幸いです。お名前をお聞かせいただければ、より親しみやすくお話しできますよ。今日は何かお手伝いできることがあれば教えてくださいね。よろしくお願いします！」 | 「おはようございます！こちらはAIアシスタントです。特別な名前はつけていませんが、何かお手伝いできることがあれば、いつでもお知らせください。今日も良い一日をお過ごしください！何か質問やご相談があれば、遠慮なくどうぞ。」 |
+| **トークン数 (`input` / `output` / `total`)** | `15` / `64` / `79` | `98` / `64` / `162` |
+| **Lambda `Duration` / `Billed Duration`** | `6237.84 ms` / `6627 ms` | `5983.33 ms` / `6317 ms` |
+
+- **考察**：両モデルとも出力トークン数は `64` で一致し、語尾や表現のトーンに違いが見られました。変更後の `inputTokens` が増えているのは、同一セッションの直前の会話履歴（ユーザー発話とアシスタント応答）が `messages` に含まれて送信されたためです。
+
+### 3. 元の状態への復元
+- `terraform.tfvars` から追記した `model_id` 行を削除し、`terraform plan`（`Plan: 0 to add, 1 to change, 0 to destroy.`）と `terraform apply` を実行。
+- 出力 `model_id` が `"us.amazon.nova-lite-v1:0"` に戻ったことを確認しました。
 ### 発展1 の記録
 
 <!-- 発展1 まで進んだら書きます。API キーは書きません。 -->
