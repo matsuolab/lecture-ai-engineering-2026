@@ -8,29 +8,78 @@
 - STEP 3 の plan のうち、`aws_lambda_function.chat` のブロック（`# aws_lambda_function.chat will be created` の行から、対応する `}` まで）：
 
 ```text
+  # aws_lambda_function.chat will be created
+  + resource "aws_lambda_function" "chat" {
+      + architectures                  = (known after apply)
+      + arn                            = (known after apply)
+      + code_sha256                    = (known after apply)
+      + filename                       = "./.build/chat_lambda.zip"
+      + function_name                  = "simplechat-chat"
+      + handler                        = "index.lambda_handler"
+      + id                             = (known after apply)
+      + invoke_arn                     = (known after apply)
+      + last_modified                  = (known after apply)
+      + memory_size                    = 128
+      + package_type                   = "Zip"
+      + publish                        = false
+      + qualified_arn                  = (known after apply)
+      + qualified_invoke_arn           = (known after apply)
+      + region                         = "us-east-1"
+      + reserved_concurrent_executions = -1
+      + response_streaming_invoke_arn  = (known after apply)
+      + role                           = (known after apply)
+      + runtime                        = "python3.14"
+      + signing_job_arn                = (known after apply)
+      + signing_profile_version_arn    = (known after apply)
+      + skip_destroy                   = false
+      + source_code_hash               = "97za2F2JQ5p2DkQFhVZZKgsRebHPG5rElraaqnXIPoM="
+      + source_code_size               = (known after apply)
+      + tags_all                       = {
+          + "Environment" = "Dev"
+          + "ManagedBy"   = "Terraform"
+          + "Project"     = "simplechat"
+        }
+      + timeout                        = 30
+      + version                        = (known after apply)
 
+      + environment {
+          + variables = {
+              + "MODEL_ID"                = "us.amazon.nova-lite-v1:0"
+              + "SHARED_BEDROCK_ROLE_ARN" = "arn:aws:iam::<ACCOUNT_ID>:role/simplechat-shared-bedrock"
+            }
+        }
+
+      + ephemeral_storage (known after apply)
+
+      + logging_config (known after apply)
+
+      + tracing_config (known after apply)
+    }
 ```
 
-- STEP 4 の apply の最後の行：
-- STEP 4 の `cloudfront_distribution_id`：
-- STEP 5 のログイン前の API の結果（`curl` の 1 行目）：
+- STEP 4 の apply の最後の行：Apply complete! Resources: 36 added, 0 changed, 0 destroyed.
+- STEP 4 の `cloudfront_distribution_id`："E1OM6E0BPYKJ70"
+- STEP 5 のログイン前の API の結果（`curl` の 1 行目）：HTTP/2 401
 - STEP 5 の Lambda のログ（STEP 5 の手順 7 のコマンドで表示された行）：
 
 ```text
-
+2026-12-05T10:51:06.488000+00:00 2026/12/05/[$LATEST]45419eb54c0a43c4ae77505d0ba67752 Bedrock response: {"output": {"message": {"content": [{"text": "大瀬良大地（おおせら だいち、1991年10月18日 - ）は、日本のプロ野球選手です。広島東洋カープに所属する投手として活躍しています。\n\n彼は広島県広島市出身で、東海大学付属甲府高等学校から東海大学へ進学しました。大学時代は東都大学野球リーグで活躍し、高い評価を得ました。2013年のNPBドラフト会議で広島東洋カープから2巡目で指名され、プロ入りしました。\n\n大瀬良は2014年に一軍デビューを果たし、その後、先発ローテーションの一角を担うまでに成長しました。2016年にはチームのリーグ優勝に貢献し、同年のクライマックスシリーズではMVPを獲得しました。彼の安定感のある投球スタイルと、温厚な人柄がファンに愛されています。"}], "role": "assistant"}}, "stopReason": "end_turn", "usage": {"inputTokens": 8, "outputTokens": 206, "totalTokens": 214, "cacheReadInputTokenCount": 0, "cacheWriteInputTokenCount": 0}}
+2026-12-05T10:51:06.493000+00:00 2026/12/05/[$LATEST]45419eb54c0a43c4ae77505d0ba67752 REPORT RequestId: 8a8002b3-ae99-4d30-8b16-b068952048eb    Duration: 3799.16 ms    Billed Duration: 4121 ms        Memory Size: 128 MB     Max Memory Used: 90 MB  Init Duration: 321.40 ms
 ```
 
-- 気づき・疑問：
 
 ## 宿題
 
-<!-- 基礎・実装・発展1・発展2のどれか1つに取り組めば完了です。 -->
 
-- 取り組んだレベル：基礎 / 実装 / 発展1 / 発展2
-- やったこと：
+- 取り組んだレベル：基礎
+- やったこと：初回デプロイをし、動作を確認した。
 - 基礎の記録（動作・公開範囲・構成・月額試算。実装・発展1・発展2 は下の欄に書きます）：
-- AI ツールを使った箇所と、自分で確かめた範囲：
-- 気づき・疑問：
+  - 動作：2026-12-05 10:51 UTC、`us.amazon.nova-lite-v1:0` の応答を確認。usage は入力 8・出力 206 tokens、Lambda 実行時間は 3,799.16 ms。
+  - 公開範囲：画面は CloudFront で配信。ログインは `allowed_emails` の利用者に限られ、自己登録は不可。`POST /chat` は Cognito 認証が必要で、未認証リクエストは HTTP/2 401。
+  - 構成：CloudFront → S3（画面）、Cognito（認証）、API Gateway → Lambda（処理）→ Bedrock（回答）、CloudWatch Logs（ログ）。Terraform state は別の S3 バケットに保存。
+  - 月額予算（推論分）：月 20,000 回（100 人 × 10 回/日 × 20 日）と仮定。実測 8 入力・206 出力 tokens/回と、Bedrock 料金ページの Nova Lite 単価（入力 $0.06・出力 $0.24 / 100 万 tokens）から、20,000 × (8 × $0.06 + 206 × $0.24) ÷ 1,000,000 = $0.9984、約 **$1.00/月**。他の AWS サービス料金は含まない。参考：[Amazon Bedrock 料金ページ](https://aws.amazon.com/bedrock/pricing/)（2026-12-05 確認）。
+- AI ツールを使った箇所と、自分で確かめた範囲：Copilot で記録と費用計算を補助。usage・実行時間・401 は terminal 出力で確認し、単価は上記料金ページを参照。
+- 気づき・疑問：上記の費用の計算は 1 回の実測値での概算であるため、会話履歴が増えると入力 tokens も増えるため、月額も大きくは変動すると考えた。実用上はどのようなユーザのどのような用途を想定しているのかを絞ることで、試算の振れ幅を比較的小さくできるのではないかと考えた。
 
 ### 実装 の記録
 
