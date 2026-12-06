@@ -76,13 +76,4 @@ variable "nebius_api_url" {
   type = string
 }
 
-variable "nebius_model_id" {
-  type = string
-}
 
-environment {
-  variables = {
-    NEBIUS_API_URL   = var.nebius_api_url
-    NEBIUS_MODEL_ID  = var.nebius_model_id
-  }
-}
