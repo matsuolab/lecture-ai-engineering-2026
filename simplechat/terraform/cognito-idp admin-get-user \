@@ -1,0 +1,23 @@
+{
+    "User": {
+        "Username": "14283458-3051-705e-2b00-138cadc54488",
+        "Attributes": [
+            {
+                "Name": "email",
+                "Value": "jiexifenxi@gmail.com"
+            },
+            {
+                "Name": "email_verified",
+                "Value": "true"
+            },
+            {
+                "Name": "sub",
+                "Value": "14283458-3051-705e-2b00-138cadc54488"
+            }
+        ],
+        "UserCreateDate": "2026-12-04T09:30:09.945000+00:00",
+        "UserLastModifiedDate": "2026-12-06T06:21:50.679000+00:00",
+        "Enabled": true,
+        "UserStatus": "FORCE_CHANGE_PASSWORD"
+    }
+}
