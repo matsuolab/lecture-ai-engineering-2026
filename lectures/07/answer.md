@@ -28,11 +28,15 @@ REPORT RequestId: <省略> Duration: 2793.10 ms Billed Duration: 3148 ms Memory 
 
 <!-- 基礎・実装・発展1・発展2の順に進め、できたところまで書いて提出します。 -->
 
-- どこまで進んだか：基礎 / 実装 / 発展1 / 発展2
-- やったこと：
+- どこまで進んだか：基礎
+- やったこと：Terraform の状態と CloudFront の配信状態を確認し、ブラウザのチャット画面から質問して回答を確認した。未認証 API の応答と Lambda のログも確認した。
 - 基礎の記録（動作・公開範囲・構成・月額試算。実装・発展1・発展2 は下の欄に書きます）：
-- AI ツールを使った箇所と、自分で確かめた範囲：
-- 気づき・疑問：
+  - 動作：Amazon Nova Lite（`us.amazon.nova-lite-v1:0`）で回答を確認。ログの1回分は入力2・出力34トークン、Lambda実行時間は約2.8秒。未認証でのAPI呼び出しは `HTTP/2 401`。
+  - 公開範囲：画面はCloudFrontで配信。チャットAPIはCognito認証が必要で、未認証アクセスは拒否される。ログインできるのは `allowed_emails` に設定したアドレスのみで、画面からのサインアップはできない。公開URLは記載しない。
+  - 構成：画面配信は `aws_cloudfront_distribution.website`、画面ファイルは `aws_s3_bucket.website` と `aws_s3_object.*`、認証は `aws_cognito_user_pool.chatbot` とその client/user、API入口は `aws_api_gateway_rest_api.chatbot` と Cognito authorizer、処理は `aws_lambda_function.chat`、LLM呼び出し権限は `aws_iam_role_policy.chat_lambda_bedrock`、ログは `aws_cloudwatch_log_group.chat_lambda`。Terraform state用のS3バケットは別途作成した。
+  - 月額試算：月18,000回、1回あたり入力2・出力34トークンと仮定。Nova Liteの標準料金を入力 USD 0.06 / 100万トークン、出力 USD 0.24 / 100万トークンとして、`18,000 × (2 × 0.06 + 34 × 0.24) ÷ 1,000,000 = USD 0.14904`（約 USD 0.15/月）。Bedrock推論分のみで、他のAWSサービス料金・無料利用枠は含めない。
+- AI ツールを使った箇所と、自分で確かめた範囲：AIに手順確認、コマンドの案内、料金試算と記録の整理を依頼した。自分でTerraform stateとCloudFrontの状態を確認し、CodespacesからのHTTP応答、ブラウザでの回答、AWS公式料金表を確かめた。
+- 気づき・疑問：CloudFrontは `Enabled=True`、`Status=Deployed` で、Codespacesからの `curl` は `HTTP/2 200`。一方、macOSのChromeでURLを開くと `DNS_PROBE_FINISHED_NXDOMAIN` になった。演習時から開いていた画面ではチャットの回答を確認できたため、端末側のDNS問題は未解決。
 
 ### 実装 の記録
 
