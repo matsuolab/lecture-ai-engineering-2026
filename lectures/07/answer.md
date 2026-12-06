@@ -4,42 +4,45 @@
 
 <!-- アカウント ID・メールアドレス・トークン・パスワード・画面の URL は書かないでください。`aws sts get-caller-identity` の `Arn` にはメールアドレスが含まれるので貼りません。plan は、problem.md の STEP 3 の手順 5 のコマンド（`terraform show -no-color day7.tfplan | sed ...`）の結果から貼ります。終わらなかった STEP は、空欄のままでかまいません。 -->
 
-- STEP 3 の plan の最後の行：
-- STEP 3 の plan のうち、`aws_lambda_function.chat` のブロック（`# aws_lambda_function.chat will be created` の行から、対応する `}` まで）：
+STEP 3 の plan の最後の行： Plan: 36 to add, 0 to change, 0 to destroy.
 
-```text
+STEP 3 の plan のうち、aws_lambda_function.chat のブロック： 初回のplan出力から転記する。取得できていない場合は空欄とする。
 
-```
+STEP 4 の apply の最後の行： Apply complete! Resources: 36 added, 0 changed, 0 destroyed.
 
-- STEP 4 の apply の最後の行：
-- STEP 4 の `cloudfront_distribution_id`：
-- STEP 5 のログイン前の API の結果（`curl` の 1 行目）：
-- STEP 5 の Lambda のログ（STEP 5 の手順 7 のコマンドで表示された行）：
+STEP 4 の cloudfront_distribution_id： ［ターミナルで確認したIDを記入］
 
-```text
+STEP 5 のログイン前の API の結果： HTTP/2 401
 
-```
+STEP 5 の Lambda のログ： Using model: us.amazon.nova-lite-v1:0。初回の応答では入力8トークン、出力104トークン、合計112トークンを記録した。
 
-- 気づき・疑問：
+気づき・疑問： Terraformを利用することで、AWS上に必要なリソースをまとめて作成できた。特に、planで変更内容を確認してからapplyを実行することの重要性を理解した。また、未認証のAPIリクエストが401で拒否されることを確認し、公開後の認証設定についても理解を深めた。
 
 ## 宿題
 
 <!-- 基礎・実装・発展1・発展2の順に進め、できたところまで書いて提出します。 -->
 
-- どこまで進んだか：基礎 / 実装 / 発展1 / 発展2
-- やったこと：
-- 基礎の記録（動作・公開範囲・構成・月額試算。実装・発展1・発展2 は下の欄に書きます）：
-- AI ツールを使った箇所と、自分で確かめた範囲：
-- 気づき・疑問：
+- どこまで進んだか： 実装
+
+やったこと： AWS上にチャットアプリをデプロイした後、Bedrockの生成トークン数の上限を変更して再デプロイし、同一の質問を用いて動作を比較した。最後に元の設定へ切り戻した。
+
+基礎の記録： CloudFront、S3、Cognito、API Gateway、Lambda、Bedrockを利用する構成でWebアプリを公開した。ログイン後にAIが正常に回答すること、未認証のAPIアクセスが401で拒否されることを確認した。月額費用については、仮に月20,000回、入力20トークン、出力512トークン、Nova Liteの入力単価を100万トークンあたり$0.06、出力単価を$0.24とすると、Bedrockの推論費用は月約$2.48となる。インフラ費用は別途必要である。
+
+AIツールを使った箇所と、自分で確かめた範囲： ChatGPTを利用してコマンドの意味や作業手順を確認した。実際のAWS認証、Terraformのplan・apply、Webアプリの動作確認、CloudWatch Logsの確認は自分で実行した。
+
+気づき・疑問： アプリを公開するだけでなく、変更前後の比較、ログの確認、変更の切り戻しまで実施することで、安全に改善を続けるための手順を理解できた。
 
 ### 実装 の記録
 
 <!-- 実装まで進んだら書きます。 -->
 
-- 変更したところと理由：
-- plan の差分（最後の行と、変わるリソース）：
-- 変更の前後の結果（同じ質問での違い）：
-- 戻し方と、戻した結果：
+変更したところと理由： simplechat/lambda/index.pyのmaxTokensを512から256に変更した。生成トークン数の上限が回答の長さや終了理由にどのような影響を与えるか確認するためである。
+
+plan の差分： Plan: 0 to add, 1 to change, 0 to destroy.。aws_lambda_function.chatのsource_code_hashが変更され、Lambdaが更新される計画だった。
+
+変更の前後の結果： 同じ機械学習に関する質問を送った結果、変更前は512トークン、変更後は256トークンを生成した。どちらもstopReason: max_tokensで終了した。変更後は回答がより早い段階で途切れ、生成上限を小さくした影響をCloudWatch Logsで確認できた。
+
+戻し方と、戻した結果： Gitで元のコードに戻し、Terraformのplanを確認して再デプロイした。最終的にmaxTokens: 512へ復元し、terraform planでNo changesと表示されたため、AWS上の構成とローカルの設定が一致していることを確認した。
 
 ### 発展1 の記録
 
