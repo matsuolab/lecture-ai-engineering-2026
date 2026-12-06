@@ -69,7 +69,7 @@
 2026-12-06T16:08:34.139000+00:00 2026/12/06/[$LATEST]cd4b280f9a344a3e9511a69c55a965d6 REPORT RequestId: dccd8a50-fa49-45a3-9fbd-55e8c759f8e2    Duration: 2538.98 ms    Billed Duration: 2824 ms        Memory Size: 128 MB     Max Memory Used: 90 MB  Init Duration: 284.24 ms
 ```
 
-- 気づき・疑問：
+- 気づき・疑問：何を何のために記録しているのかよくわからない。
 
 ## 宿題
 
