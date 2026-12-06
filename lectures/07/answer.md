@@ -79,11 +79,42 @@
 
 <!-- 基礎・実装・発展1・発展2の順に進め、できたところまで書いて提出します。 -->
 
-- どこまで進んだか：基礎 / 実装 / 発展1 / 発展2
-- やったこと：
+- どこまで進んだか：基礎
+- やったこと：演習の STEP 1〜5 で simplechat を自分の AWS アカウントにデプロイし、画面からのログインと回答、ログイン前の API が 401 になること、Lambda のログを確かめた。そのログと `terraform state list` をもとに、動作・公開範囲・構成・月額試算をまとめた。
 - 基礎の記録（動作・公開範囲・構成・月額試算。実装・発展1・発展2 は下の欄に書きます）：
-- AI ツールを使った箇所と、自分で確かめた範囲：
+  - 動作
+    - 時刻：2026-12-06 10:59（UTC）、日本時間 19:59
+    - 使ったモデル：`us.amazon.nova-lite-v1:0`。自分のアカウントの Bedrock は ThrottlingException で使えなかったため、ログに `Switching to the shared Bedrock role` が出て、共有の Bedrock で回答が生成された
+    - トークン数：入力 7、出力 83、合計 90（`stopReason` は `end_turn` で、途中で切れずに終わった）
+    - 実行時間：`Duration` 5323.20 ms、課金対象 5672 ms、初回の起動 `Init Duration` 347.86 ms。メモリは 128 MB のうち 92 MB を使用
+  - 公開範囲
+    - 画面の URL：CloudFront の URL を知っていれば、誰でもログイン画面までは開ける。画面ファイルを置いた S3 バケットは一般公開を禁止しており、CloudFront からしか読めない
+    - API：API Gateway が Cognito のトークンを確かめるため、ログインしたユーザーしか使えない。トークンなしで呼ぶと 401 が返り、Lambda は呼ばれない
+    - サインアップ：画面に Create Account のタブはなく、利用者が自分で登録することはできない。ログインできるのは、`allowed_emails` に書いて Terraform で Cognito に作ったアドレスだけ
+    - ログインしないとできないこと：質問を送って回答を得ること（API の呼び出し）
+  - 構成（`terraform state list` で確認。`data.` で始まる読み取り専用のものを除く 36 個）
+
+    | 役割 | 対応するリソース |
+    |---|---|
+    | 画面の配信（CDN） | `aws_cloudfront_distribution.website`、`aws_cloudfront_origin_access_control.website` |
+    | 画面ファイルの保存 | `aws_s3_bucket.website`、`aws_s3_bucket_policy.website`、`aws_s3_bucket_public_access_block.website`、`aws_s3_bucket_cors_configuration.website`、`aws_s3_object.index_html`、`aws_s3_object.config_js`、`aws_s3_object.frontend[...]` |
+    | 利用者の認証 | `aws_cognito_user_pool.chatbot`、`aws_cognito_user_pool_client.chatbot`、`aws_cognito_user.allowed[0]`、`aws_api_gateway_authorizer.cognito` |
+    | API の入口 | `aws_api_gateway_rest_api.chatbot`、`aws_api_gateway_resource.chat`、`aws_api_gateway_method.*`、`aws_api_gateway_method_response.*`、`aws_api_gateway_integration.*`、`aws_api_gateway_integration_response.*`、`aws_api_gateway_deployment.chatbot`、`aws_api_gateway_stage.prod`、`aws_api_gateway_gateway_response.cors[...]` |
+    | アプリの処理 | `aws_lambda_function.chat`、`aws_lambda_permission.api_gateway`、`aws_iam_role.chat_lambda`、`aws_iam_role_policy_attachment.chat_lambda_basic` |
+    | 回答の生成 | `aws_iam_role_policy.chat_lambda_bedrock`（`bedrock:InvokeModel`・`bedrock:InvokeModelWithResponseStream` と、共有の Bedrock の `sts:AssumeRole` を許可） |
+    | ログ | `aws_cloudwatch_log_group.chat_lambda` |
+
+  - 月額試算（推論の料金のみ）
+    - 質問数：利用者 100 人 × 1 日 10 回 × 20 日 = 20,000 回
+    - 1 回のトークン数：STEP 5 のログの `usage` から、入力 7、出力 83
+    - 単価（`us.amazon.nova-lite-v1:0`）：入力 100 万トークンあたり 0.06 ドル、出力 100 万トークンあたり 0.24 ドル
+    - 1 回あたり：7 × 0.06 ÷ 1,000,000 + 83 × 0.24 ÷ 1,000,000 = 0.00002034 ドル
+    - 月額：20,000 × 0.00002034 = 約 0.41 ドル
+    - 前提：1 回目の短い質問のトークン数で計算した。会話を続けるとそれまでの会話も入力に含まれるので、実際の入力トークンはこれより増える。Lambda・API Gateway・CloudFront・S3・CloudWatch Logs の料金は含めておらず、無料利用枠も引いていない
+- AI ツールを使った箇所と、自分で確かめた範囲：Claude に problem.md の手順の案内と、answer.md の文章の下書きを手伝ってもらった。コマンドの実行、plan・apply・curl・ログの出力の確認、ブラウザでのログインと回答の確認は自分で行った。Nova Lite の単価は Bedrock の料金ページで確かめた。
 - 気づき・疑問：
+  - 1 回の質問の推論料金は 0.00002 ドル程度で、月 2 万回でも 1 ドルに届かなかった。料金はモデルの単価よりも、会話の履歴で入力トークンがどれだけ増えるかや、ほかのサービスの料金のほうに左右されそうだと感じた。
+  - 質問 1 回に約 5.3 秒かかっており、講義で扱った同時実行数の考え方を当てはめると、利用者が増えたときに Lambda の同時実行数や Bedrock の利用上限に先に当たりそうだと思った。
 
 ### 実装 の記録
 
