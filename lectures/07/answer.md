@@ -85,10 +85,41 @@
 <!-- 基礎・実装・発展1・発展2の順に進め、できたところまで書いて提出します。 -->
 
 - どこまで進んだか：基礎 
-- やったこと：
+- やったこと： 
+  - 演習の STEP 1〜6 を行い、simplechat を自分の AWS アカウント（us-east-1）にデプロイした
+  - 公開 URL からログインして質問し、回答が返ることと、ログイン前の API が 401 になることを確かめた
+  - Lambda のログから、モデル・トークン数・実行時間を確かめ、月額を試算した
 - 基礎の記録（動作・公開範囲・構成・月額試算。実装・発展1・発展2 は下の欄に書きます）：
+  - 動作
+    - 時刻：2026-12-06 20:23（JST）
+    - モデル：us.amazon.nova-lite-v1:0（ログに「Switching to the shared Bedrock role」の行は【あり／なし】）
+    - トークン数：入力 6 / 出力 165（stopReason: end_turn）
+    - 実行時間：Duration 3270 ms。初回だったため Init Duration 330 ms が加わり、課金は 3601 ms
+    - メモリ：128 MB 中 90 MB 使用
+  - 公開範囲
+    - 画面（CloudFront の URL）：URL を知っていれば誰でも開けるが、ログインしないとチャットは使えない
+    - API：Cognito のトークンがないと 401 が返る（curl で確認）。このとき Lambda は呼ばれない
+    - サインアップ：画面に Create Account がなく、allowed_emails に書いたアドレスだけがログインできる
+    - S3：public access block がすべて true で、直接は公開されていない。画面は CloudFront 経由でだけ配信される
+  - 構成（terraform state list で確認）
+    - 画面の配信：【aws_cloudfront_distribution.…】
+    - 画面ファイルの保存：【aws_s3_bucket.website、aws_s3_object.…】
+    - 認証：【aws_cognito_user_pool.…、aws_cognito_user.…】
+    - API の入口：【aws_api_gateway_…】
+    - アプリの処理：aws_lambda_function.chat
+    - 回答の生成：【aws_iam_role_policy.chat_lambda_bedrock】（Bedrock を呼ぶ権限。モデル ID は Lambda の環境変数 MODEL_ID）
+    - ログ：【aws_cloudwatch_log_group.…】
+  - 月額試算（推論のみ）
+    - 前提：利用者 100 人 × 1 日 10 回 × 20 日 = 20,000 回／月。1 回あたり入力 6・出力 165 トークン（STEP 5 のログの usage）
+    - 単価：Nova Lite（us-east-1、On-Demand）入力 $【0.06】/100万トークン、出力 $【0.24】/100万トークン（Amazon Bedrock の料金ページで確認）
+    - 計算：20,000 ×（6 × 0.06 + 165 × 0.24）÷ 1,000,000 ≒ 0.80 ドル／月
+    - 含めていないもの：Lambda・API Gateway・CloudFront・S3・CloudWatch Logs の料金。無料利用枠は差し引いていない
+
 - AI ツールを使った箇所と、自分で確かめた範囲：
+  - Claude に手順の進め方、エラー（allowed_account_ids の不一致）の原因の切り分け、ログの読み方、月額の計算式の当てはめを相談した
+  - コマンドの実行と結果の確認（plan の件数、apply の結果、401 の応答、ログの値）は自分で行った。単価は料金ページで自分で確かめた
 - 気づき・疑問：
+  - 料金のほとんどは出力から来ている（出力は単価が入力の 4 倍で、量も多い）。費用を下げるには、maxTokens などで回答を短くするのが効きそう
 
 ### 実装 の記録
 
