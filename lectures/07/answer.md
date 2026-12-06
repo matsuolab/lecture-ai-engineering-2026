@@ -26,8 +26,8 @@
 
 <!-- 基礎・実装・発展1・発展2の順に進め、できたところまで書いて提出します。 -->
 
-- どこまで進んだか：基礎 / 実装 / 発展1 / 発展2
-- やったこと：
+- どこまで進んだか：発展1
+- やったこと：gemini APIの利用
 - 基礎の記録（動作・公開範囲・構成・月額試算。実装・発展1・発展2 は下の欄に書きます）：
 短いプロンプトでの動作：モデル、us.amazon.nova-lite-v1:0
  {"inputTokens": 8, "outputTokens": 461, "totalTokens": 469, "cacheReadInputTokenCount": 0, "cacheWriteInputTokenCount": 0}}
