@@ -75,10 +75,15 @@ Bedrock response: {"output": {"message": {"content": [{"text": "松尾研のAI�
 <!-- 基礎・実装・発展1・発展2の順に進め、できたところまで書いて提出します。 -->
 
 - どこまで進んだか：基礎
-- やったこと：
+- やったこと：app/mcp_server.py に get_lecture_summaryのToolを追加
 - 基礎の記録（動作・公開範囲・構成・月額試算。実装・発展1・発展2 は下の欄に書きます）：
+  - 動作：公開URLにアクセスし、ログイン後に質問への回答が返ることを確認認証なしのAPIアクセスでは401 Unauthorizedとなることを確認
+  - 公開範囲：画面は公開URLからアクセスできるが、チャットAPIの利用にはログインが必要
+  - 構成：CloudFront、S3、Cognito、API Gateway、Lambda、LLM APIで構成されている
 - AI ツールを使った箇所と、自分で確かめた範囲：
-- 気づき・疑問：
+  - AIツールを使った箇所：Git、Terraform、AWS CLI、curlコマンド
+  - 自分で確かめた範囲：Terraformのデプロイ、公開URLへのアクセス、APIへのcurl実行、401 Unauthorizedの確認
+- 気づき・疑問：Terraformを使うと、複数のAWSサービスをコードからまとめて構築できることが分かった。
 
 ### 実装 の記録
 
