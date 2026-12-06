@@ -4,15 +4,15 @@
 
 <!-- アカウント ID・メールアドレス・トークン・パスワード・画面の URL は書かないでください。`aws sts get-caller-identity` の `Arn` にはメールアドレスが含まれるので貼りません。plan は、problem.md の STEP 3 の手順 5 のコマンド（`terraform show -no-color day7.tfplan | sed ...`）の結果から貼ります。終わらなかった STEP は、空欄のままでかまいません。 -->
 
-- STEP 3 の plan の最後の行：
+- STEP 3 の plan の最後の行：Plan: 1 to add, 0 to change, 1 to destroy.
 - STEP 3 の plan のうち、`aws_lambda_function.chat` のブロック（`# aws_lambda_function.chat will be created` の行から、対応する `}` まで）：
 
 ```text
 
 ```
 
-- STEP 4 の apply の最後の行：
-- STEP 4 の `cloudfront_distribution_id`：
+- STEP 4 の apply の最後の行：website_bucket_name = "simplechat-web-f2c53b74145089a65663012aeb"
+- STEP 4 の `cloudfront_distribution_id`："ENG82KWK9ETDH"
 - STEP 5 のログイン前の API の結果（`curl` の 1 行目）：
 - STEP 5 の Lambda のログ（STEP 5 の手順 7 のコマンドで表示された行）：
 
@@ -26,9 +26,58 @@
 
 <!-- 基礎・実装・発展1・発展2の順に進め、できたところまで書いて提出します。 -->
 
-- どこまで進んだか：基礎 / 実装 / 発展1 / 発展2
+- どこまで進んだか：基礎
 - やったこと：
 - 基礎の記録（動作・公開範囲・構成・月額試算。実装・発展1・発展2 は下の欄に書きます）：
+動作：
+Duration: 5256.47 ms     Billed Duration: 5594 ms        Memory Size: 128 MB     Max Memory Used: 92 MB  Init Duration: 337.18 ms
+公開範囲：
+URL自体は知っている人が全員使える。しかし他の機能はログインした人が使える。ログインしないと機能が基本的に使えない。
+構成：
+| 役割 | AWSのサービス | Terraformリソース |
+| --- | --- | --- |
+| 画面の配信（CDN） | Amazon CloudFront | `aws_cloudfront_distribution.website` |
+| 画面ファイルの保存 | Amazon S3 | `aws_s3_bucket.website` |
+| 利用者の認証 | Amazon Cognito | `aws_cognito_user_pool.chatbot` |
+| APIの入口 | Amazon API Gateway | `aws_api_gateway_rest_api.chatbot` |
+| アプリの処理 | AWS Lambda | `aws_lambda_function.chat` |
+| 回答の生成 | Amazon Bedrock | `aws_iam_role_policy.chat_lambda_bedrock`（呼び出し権限） |
+| ログ | Amazon CloudWatch Logs | `aws_cloudwatch_log_group.chat_lambda` |
+月額試算：
+前提
+- 利用者数：200人
+- 1人あたりの1日の質問数：10回
+- 月間利用日数：20日
+- 使用モデル：Amazon Nova Lite
+- リージョン：東京（ap-northeast-1）
+- 1回あたりの入力トークン数：1,000（仮定）
+- 1回あたりの出力トークン数：500（仮定）
+- 入力単価：0.072 USD / 100万トークン
+- 出力単価：0.288 USD / 100万トークン
+- 為替レート：1 USD = 150円（仮定）
+
+計算
+月間質問数
+= 200 × 10 × 20
+= 40,000回
+
+入力トークンの月額
+= 40,000 × 1,000 × 0.072 / 1,000,000
+= 2.88 USD
+
+出力トークンの月額
+= 40,000 × 500 × 0.288 / 1,000,000
+= 5.76 USD
+
+推論の月額
+= 2.88 + 5.76
+= 8.64 USD
+= 約1,296円
+
+結果
+上記の利用条件を仮定した場合、Amazon Bedrock
+による推論の月額は約1,296円となる。
+
 - AI ツールを使った箇所と、自分で確かめた範囲：
 - 気づき・疑問：
 
