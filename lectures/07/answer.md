@@ -4,23 +4,71 @@
 
 <!-- アカウント ID・メールアドレス・トークン・パスワード・画面の URL は書かないでください。`aws sts get-caller-identity` の `Arn` にはメールアドレスが含まれるので貼りません。plan は、problem.md の STEP 3 の手順 5 のコマンド（`terraform show -no-color day7.tfplan | sed ...`）の結果から貼ります。終わらなかった STEP は、空欄のままでかまいません。 -->
 
-- STEP 3 の plan の最後の行：
+- STEP 3 の plan の最後の行：Plan: 36 to add, 0 to change, 0 to destroy.
 - STEP 3 の plan のうち、`aws_lambda_function.chat` のブロック（`# aws_lambda_function.chat will be created` の行から、対応する `}` まで）：
+  # aws_lambda_function.chat will be created
++ resource "aws_lambda_function" "chat" {
+      + architectures                  = (known after apply)
+      + arn                            = (known after apply)
+      + code_sha256                    = (known after apply)
+      + filename                       = "./.build/chat_lambda.zip"
+      + function_name                  = "simplechat-chat"
+      + handler                        = "index.lambda_handler"
+      + id                             = (known after apply)
+      + invoke_arn                     = (known after apply)
+      + last_modified                  = (known after apply)
+      + memory_size                    = 128
+      + package_type                   = "Zip"
+      + publish                        = false
+      + qualified_arn                  = (known after apply)
+      + qualified_invoke_arn           = (known after apply)
+      + region                         = "us-east-1"
+      + reserved_concurrent_executions = -1
+      + response_streaming_invoke_arn  = (known after apply)
+      + role                           = (known after apply)
+      + runtime                        = "python3.14"
+      + signing_job_arn                = (known after apply)
+      + signing_profile_version_arn    = (known after apply)
+      + skip_destroy                   = false
+      + source_code_hash               = "97za2F2JQ5p2DkQFhVZZKgsRebHPG5rElraaqnXIPoM="
+      + source_code_size               = (known after apply)
+      + tags_all                       = {
+          + "Environment" = "Dev"
+          + "ManagedBy"   = "Terraform"
+          + "Project"     = "simplechat"
+        }
+      + timeout                        = 30
+      + version                        = (known after apply)
 
-```text
+      + environment {
+          + variables = {
+              + "MODEL_ID"                = "us.amazon.nova-lite-v1:0"
+              + "SHARED_BEDROCK_ROLE_ARN" = "arn:aws:iam::801829805030:role/simplechat-shared-bedrock"
+            }
+        }
+
+      + ephemeral_storage (known after apply)
+
+      + logging_config (known after apply)
+
+      + tracing_config (known after apply)
+    }
 
 ```
 
-- STEP 4 の apply の最後の行：
-- STEP 4 の `cloudfront_distribution_id`：
-- STEP 5 のログイン前の API の結果（`curl` の 1 行目）：
+- STEP 4 の apply の最後の行：Apply complete! Resources: 36 added, 0 changed, 0 destroyed.
+- STEP 4 の `cloudfront_distribution_id`："E3CM8K6G4AHT17"curl -i -X POST "$(terraform output -raw chat_api_endpoint)" \
+  -H 'Content-Type: application/json' \
+  -d '{"message":"hello","conversationHistory":[]}'
+- STEP 5 のログイン前の API の結果（`curl` の 1 行目）：HTTP/2 401 
 - STEP 5 の Lambda のログ（STEP 5 の手順 7 のコマンドで表示された行）：
 
-```text
+2026-12-06T05:59:04.116000+00:00 2026/12/06/[$LATEST]3ffd921a8ab04371bd729d07105dede7 Using model: us.amazon.nova-lite-v1:0
+2026-12-06T05:59:06.705000+00:00 2026/12/06/[$LATEST]3ffd921a8ab04371bd729d07105dede7 Bedrock response: {"output": {"message": {"content": [{"text": "リーマン予想は、数学における最も有名な未解決問題の一つです。しかし、この問題は未解決のままです。リーマン予想は、ドイツの数学者ベルンハルト・リーマンによって1859年に初めて提唱されました。彼はゼータ関数（リーマンゼータ関数）の非自明な零点に関する予想を立てました。この予想は、素数の分布に深く関連しており、その証明は数論の分野に大きな影響を与えるでしょう。\n\nリーマン予想の証明は、まだ誰にも成功していません。多くの優秀な数学者たちがこの問題に取り組み、部分的な結果や関連する問題への洞察を得てきましたが、完全な証明は発表されていません。証明が成功したとしても、数学界はそれを非常に重大な成果として認識し、証明者には大きな名声と多くの賞が与えられると予想されています。\n\nこれまでに、リーマン予想に関連する多くの結果が得られています。例えば、エコール・ポリテクニーク教授のジャン＝ピエール・ドーニョン（Jean-Pierre Demailly）は、リーマン予想が正しいならば、それは自動的に他の多くの未解決問題の解決をもたらすと指摘しています。さらに、リーマン予想は素数の分布に関するより具体的な予測を可能にし、その結果は暗号理論やコンピュータサイエンスなど、多くの分野に影響を与える可能性があります。\n\n要するに、リーマン予想の証明はまだ待たれており、この問題の解決は数学界にとって大きな出来事となるでしょう。"}], "role": "assistant"}}, "stopReason": "end_turn", "usage": {"inputTokens": 11, "outputTokens": 375, "totalTokens": 386, "cacheReadInputTokenCount": 0, "cacheWriteInputTokenCount": 0}}
 
 ```
 
-- 気づき・疑問：
+- 気づき・疑問：なし
 
 ## 宿題
 
@@ -29,8 +77,13 @@
 - どこまで進んだか：基礎 / 実装 / 発展1 / 発展2
 - やったこと：
 - 基礎の記録（動作・公開範囲・構成・月額試算。実装・発展1・発展2 は下の欄に書きます）：
+動作　時刻2026-12-06T05:59:06.705000+00:00　モデルus.amazon.nova-lite-v1:0　総トークン数 "totalTokens": 386　実行時間2592 ms  
+公開範囲　urlを知っていてログインできるパスワードを持つ人が使える。ログインしないとチャットボットを使用できない
+月額試算　利用者 50 人 × 1 日 10 回 × 30 日 = 15,000 回 平均入力トークンを30　出力トークンを400とする
+総入力トークン：450000　総出力トークン：6000000　　試算額1440usd+45usd=1485usd
+
 - AI ツールを使った箇所と、自分で確かめた範囲：
-- 気づき・疑問：
+- 気づき・疑問：なし
 
 ### 実装 の記録
 
