@@ -80,6 +80,85 @@ Duration: 847.55
 <!-- 基礎・実装・発展1・発展2の順に進め、できたところまで書いて提出します。 -->
 
 - どこまで進んだか：基礎 / 実装 / 発展1 / 発展2
+- やったこと：  - 演習の STEP 1〜5 を実施し、Terraform で Bedrock チャットアプリ（CloudFront / S3 / Cognito / API Gateway / Lambda / CloudWatch Logs）を自分の AWS アカウントにデプロイした
+  - 画面からログインして質問し、回答が返ることと、Lambda のログに記録が残ることを確認した
+  - ログの usage から、1 か月の推論費用と周辺サービスの費用を試算した
+
+- 基礎の記録（動作・公開範囲・構成・月額試算。実装・発展1・発展2 は下の欄に書きます）：
+### 動作
+  ログ（直近の Lambda ログ。2026-12-06 UTC）で確かめた内容。
+
+  | 項目 | 1 回目（06:48:03） | 2 回目（06:49:27） |
+  |---|---|---|
+  | 使ったモデル（Using model） | us.amazon.nova-lite-v1:0 | 同左 |
+  | 入力トークン | 5 | 47 |
+  | 出力トークン | 33 | 87 |
+  | 実行時間（Duration） | 2433 ms（Init Duration 327 ms を含むコールドスタート） | 848 ms |
+  | stopReason | end_turn | end_turn |
+
+  - 自分のアカウントの Bedrock で動いており、共有の Bedrock への切り替え（Switching の行）はなかった
+  - 2 回目の入力トークンが増えたのは、1 回目の会話が履歴として入力に含まれるため
+
+  ### 公開範囲
+  - 画面（CloudFront の URL）：URL を知っていれば、画面の HTML/JS は誰でも開ける。ログインしないと質問はできない
+  - API（POST /chat）：Cognito のトークンが必要。ログインしないと 401 になる【要確認：STEP 5 手順 6 の curl の結果（401）を貼る】
+  - サインアップ：無効。ログインできるのは `allowed_emails` に書いた 1 アドレスだけ
+  - S3 バケット：一般公開は禁止。CloudFront 経由でのみ配信される
+
+  ### 構成
+  `terraform state list` で確かめた。`data.` で始まる 8 行（読み取り専用）を除くと、作成されたリソースは 36 個で、apply の `36 added` と一致した。
+
+  | 役割 | AWS のサービス | リソース（Terraform） |
+  |---|---|---|
+  | 画面の配信（CDN） | CloudFront | aws_cloudfront_distribution.website、aws_cloudfront_origin_access_control.website |
+  | 画面ファイルの保存 | S3 | aws_s3_bucket.website、aws_s3_bucket_policy.website、aws_s3_bucket_public_access_block.website、aws_s3_bucket_cors_configuration.website、aws_s3_object（index_html、config_js、frontend の assets 2 ファイル） |
+  | 利用者の認証 | Cognito | aws_cognito_user_pool.chatbot、aws_cognito_user_pool_client.chatbot、aws_cognito_user.allowed[0] |
+  | API の入口 | API Gateway | aws_api_gateway_rest_api.chatbot、aws_api_gateway_resource.chat、aws_api_gateway_method.chat_post、aws_api_gateway_integration.chat_post、aws_api_gateway_authorizer.cognito、aws_api_gateway_deployment.chatbot、aws_api_gateway_stage.prod、OPTIONS 関連（method・integration・response、CORS 用）、aws_api_gateway_gateway_response.cors（4XX・5XX） |
+  | アプリの処理 | Lambda | aws_lambda_function.chat、aws_lambda_permission.api_gateway（API Gateway から呼ぶ許可）、aws_iam_role.chat_lambda（実行ロール） |
+  | 回答の生成 | Bedrock（Nova Lite） | Bedrock 自体は Terraform のリソースではない。呼び出す権限 aws_iam_role_policy.chat_lambda_bedrock と、モデル ID（変数 model_id）で使う |
+  | ログ | CloudWatch Logs | aws_cloudwatch_log_group.chat_lambda、aws_iam_role_policy_attachment.chat_lambda_basic（ログを書き込む権限） |
+
+ ### 月額試算
+  前提：利用者 100 人 × 1 日 10 回 × 20 日 = 20,000 回/月
+  単価：Nova Lite 入力 $0.06 / 出力 $0.24（100 万トークンあたり、us-east-1）【要確認：Bedrock 料金ページの Amazon Nova の欄で、us-east-1 の Nova Lite（Standard）と一致するか確かめる】
+
+  推論の月額 = 質問数 ×（入力トークン × 入力単価 ＋ 出力トークン × 出力単価）
+
+  | ケース | 入力/出力トークン | 月額 |
+  |---|---|---|
+  | ログの実測（1 回目） | 5 / 33 | 約 $0.16 |
+  | ログの実測（2 回目） | 47 / 87 | 約 $0.47 |
+  | 想定（会話の履歴を含む） | 1,000 / 500 | 約 $3.60 |
+
+  周辺サービス（無料利用枠を引く前の概算）：
+
+  | サービス | 前提 | 月額 |
+  |---|---|---|
+  | Lambda | 128MB・約 1 秒 × 20,000 回 | 約 $0.05 |
+  | API Gateway（REST） | $3.50/100 万リクエスト（OPTIONS を含む場合は 2 倍） | $0.07〜0.14 |
+  | CloudFront | 画面の初回配信 約 0.3MB × 2,000 訪問 | 約 $0.06 |
+  | S3 | 画面ファイル約 1MB | ほぼ $0 |
+  | CloudWatch Logs | 約 2KB × 20,000 回 ≒ 40MB | 約 $0.02 |
+
+  合計：実測ベースで約 $0.7、想定ベースで約 $3.9（周辺サービスは約 $0.2〜0.3）。費用の大半は Bedrock の推論。
+
+
+  - 内訳：API Gateway 17、CloudFront 2、CloudWatch Logs 1、Cognito 3、IAM 3、Lambda 2、S3 8（バケット関連 4、ファイル 4）の合計 36
+
+
+- AI ツールを使った箇所と、自分で確かめた範囲：
+  - AI（Claude）を使った箇所：ログインできない原因の切り分けとコマンドの案、ログが出ないときの確認手順、Nova Lite の単価の調査、月額試算の計算と周辺サービスの概算、この記録の下書き
+  - 自分で確かめた範囲：
+ - 　　plan の内容を読み、No changes になることを確認して apply した
+　　　- 画面にログインして質問し、回答が返ることを確認した
+　　　 Lambda のログで、モデル・トークン数・実行時間を確認した
+- 気づき・疑問：
+ - ログが `--since 10m` で出ないときは、質問からの経過時間や実行するディレクトリを確かめる必要がある
+  - 費用の大半は推論で、会話の履歴が入力に積み上がるため、実際の費用は実測値より大きくなる。履歴の長さを制限すると、費用はどう変わるか
+  - 疑問：無料利用枠は、アカウントの種類や作成時期でどう変わるか
+
+/**********************　
+- どこまで進んだか：基礎 / 実装 / 発展1 / 発展2
 - やったこと：
 - 基礎の記録（動作・公開範囲・構成・月額試算。実装・発展1・発展2 は下の欄に書きます）：
 - AI ツールを使った箇所と、自分で確かめた範囲：
@@ -89,18 +168,39 @@ Duration: 847.55
 
 <!-- 実装まで進んだら書きます。 -->
 
-- 変更したところと理由：
-- plan の差分（最後の行と、変わるリソース）：
+- 変更したところと理由：　terraform.tfvars の model_id us.amazon.nova-micro-v1:0 に変更　
+  理由　モデルによる変化を確認したかった。
+- plan の差分（最後の行と、変わるリソース）：Changes to Outputs:
+  ~ model_id                   = "us.amazon.nova-lite-v1:0" -> "us.amazon.nova-micro-v1:0"
 - 変更の前後の結果（同じ質問での違い）：
-- 戻し方と、戻した結果：
+項目 | 変更前（nova-lite） | 変更後（nova-micro） |
+  |---|---|---|
+  | 質問1 入力/出力トークン | 5 / 33 | 5 / 138 |
+  | 質問2 入力/出力トークン | 47 / 87 | 153 / 105 |
+  | 質問1 実行時間（コールドスタート） | 2433 ms | 2949 ms |
+  | 質問2 実行時間（ウォーム） | 848 ms | 755 ms |
+  | 質問1 回答 | 挨拶として返答 | 言葉の解説（意図を取り違え） |
+  | 質問2 回答 | 時刻は答えられないと説明 | 言い回しの解説（質問に答えていない） |
+- 戻し方と、戻した結果：terraform.tfvars の model_id を nova-lite に手で書き戻し、plan（MODEL_ID の 1 か所の更新のみ）→ apply。
+  ログの Using model: が us.amazon.nova-lite-v1:0 に戻ったことを確認した
 
 ### 発展1 の記録
 
 <!-- 発展1 まで進んだら書きます。API キーは書きません。 -->
 
-- 接続先と、使ったモデル：
+- 接続先と、使ったモデル： Gemini API 
 - API の仕様（認証・リクエストとレスポンスの形）：
-- API キーの渡し方：
+  - 呼び出し：POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent（HTTPS）。curl で最小の 1 リクエストを通し、HTTP エラーなく回答が返ることを確認した
+  - 認証：リクエストヘッダー x-goog-api-key に API キーを入れる（Bedrock は Lambda の実行ロールによる IAM 認証で、キーは不要）
+  - リクエスト：{"contents":[{"role":"user","parts":[{"text":"..."}]}]}。会話の履歴は contents に並べ、役割は user と model（Bedrock の assistant は、Gemini に送るときだけ model に変える）。生成の設定は generationConfig（maxOutputTokens・temperature）
+  - レスポンス：
+    - 回答：candidates[0].content.parts[0].text（Bedrock は output.message.content[0].text）
+    - 終了理由：candidates[0].finishReason が STOP（Bedrock の stopReason の end_turn に相当）
+    - トークン数：usageMetadata の promptTokenCount（入力）・candidatesTokenCount（出力）・totalTokenCount（合計）。今回の質問「桃太郎の話を3行で教えて」は、入力 9・出力 74・合計 83（Bedrock の usage は inputTokens・outputTokens）
+    - parts には text のほかに thoughtSignature（モデルの内部情報）が入る。回答は text のみ使う
+  - 画面とやりとりする形式（message と conversationHistory）は変えず、Lambda の中で変換する
+
+- API キーの渡し方： Secrets Manager 
 - 観測した失敗と、その原因・修正の根拠：
 - 動作の結果（Lambda のログなど）：
 - 元に戻した結果（発展2 に進む場合。plan の最後の行と、ログの `Using model:`）：
