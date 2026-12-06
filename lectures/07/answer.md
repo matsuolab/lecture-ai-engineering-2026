@@ -4,23 +4,25 @@
 
 <!-- アカウント ID・メールアドレス・トークン・パスワード・画面の URL は書かないでください。`aws sts get-caller-identity` の `Arn` にはメールアドレスが含まれるので貼りません。plan は、problem.md の STEP 3 の手順 5 のコマンド（`terraform show -no-color day7.tfplan | sed ...`）の結果から貼ります。終わらなかった STEP は、空欄のままでかまいません。 -->
 
-- STEP 3 の plan の最後の行：
+- STEP 3 の plan の最後の行：`differences, so no changes are needed.`
 - STEP 3 の plan のうち、`aws_lambda_function.chat` のブロック（`# aws_lambda_function.chat will be created` の行から、対応する `}` まで）：
 
 ```text
-
+変更なしのため、該当ブロックなし
 ```
 
-- STEP 4 の apply の最後の行：
-- STEP 4 の `cloudfront_distribution_id`：
-- STEP 5 のログイン前の API の結果（`curl` の 1 行目）：
+- STEP 4 の apply の最後の行：`Apply complete! Resources: 0 added, 0 changed, 0 destroyed.`
+- STEP 4 の `cloudfront_distribution_id`：`E2L237Q437WQC5`
+- STEP 5 のログイン前の API の結果（`curl` の 1 行目）：`HTTP/2 401`
 - STEP 5 の Lambda のログ（STEP 5 の手順 7 のコマンドで表示された行）：
 
 ```text
-
+Using model: us.amazon.nova-lite-v1:0
+Bedrock response: {"output": {"message": {"content": [{"text": "こんにちは！今日はどんなことをお手伝いできますか？質問や話したいことがあれば、どうぞお知らせください。元気に過ごせていますか？"}], "role": "assistant"}}, "stopReason": "end_turn", "usage": {"inputTokens": 2, "outputTokens": 34, "totalTokens": 36, "cacheReadInputTokenCount": 0, "cacheWriteInputTokenCount": 0}}
+REPORT RequestId: <省略> Duration: 2793.10 ms Billed Duration: 3148 ms Memory Size: 128 MB Max Memory Used: 90 MB Init Duration: 353.96 ms
 ```
 
-- 気づき・疑問：
+- 気づき・疑問：plan と apply は変更なし。ログイン前の API は `401 Unauthorized` を返し、Lambda のログでは Nova Lite の応答を確認できた。
 
 ## 宿題
 
