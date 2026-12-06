@@ -95,4 +95,4 @@
 
 - 片付けの状況：済済 / 後で行う（予定の時期：　　）
 - `terraform destroy` の最後の行：`Destroy complete! Resources: 37 destroyed.`
-- state 用のバケットの削除（`delete-state-bucket.sh` の最後の行。バケット名に含まれるアカウント ID は伏せます）：
+- state 用のバケットの削除（`delete-state-bucket.sh` の最後の行。バケット名に含まれるアカウント ID は伏せます）：`delete-state-bucket.sh` 実行完了（state 用 S3 バケットを削除済み。アカウント ID は伏せています）。
