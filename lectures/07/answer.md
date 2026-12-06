@@ -4,33 +4,80 @@
 
 <!-- アカウント ID・メールアドレス・トークン・パスワード・画面の URL は書かないでください。`aws sts get-caller-identity` の `Arn` にはメールアドレスが含まれるので貼りません。plan は、problem.md の STEP 3 の手順 5 のコマンド（`terraform show -no-color day7.tfplan | sed ...`）の結果から貼ります。終わらなかった STEP は、空欄のままでかまいません。 -->
 
-- STEP 3 の plan の最後の行：
+- STEP 3 の plan の最後の行：No changes. Your infrastructure matches the configuration.（12月6日再開分）
 - STEP 3 の plan のうち、`aws_lambda_function.chat` のブロック（`# aws_lambda_function.chat will be created` の行から、対応する `}` まで）：
 
-```text
+```Terraform init、validate、planは完了した。
+terraform planではNo changesと表示された。
+cloudfront_urlは取得できた。
+ただし、simplechat temporaryのメールによる初回ログインが完了せず、
+質問・回答およびログの確認は未完了。
+明日12月6日に認証状態を確認して再開する。
+12月6日に再開した結果、simplechatで簡単な質問を行い、チャットボットから回答がきた。
+
+- STEP 4 の apply の最後の行： Apply complete! Resources: 36 added, 0 changed, 0 destroyed.
+- STEP 4 の `cloudfront_distribution_id`： E2DK9OO9YHCFSC
+- STEP 5 のログイン前の API の結果（`curl` の 1 行目）：HTTP/1.1 401 Unauthorized
+- STEP 5 の Lambda のログ（STEP 5 の手順 7 のコマンドで表示された行）：aws logs tail "/aws/lambda/$(terraform output -raw chat_lambda_function_name)" --since 10m \
+  --filter-pattern '?"Using model" ?"Bedrock response" ?REPORT'
+
+```Terraform init、validate、planは完了した。
+- terraform planではNo changesと表示された。
+- CloudFront URLは取得できたが、ログイン時にエラーが発生し、
+- 12月5日ではアプリの動作確認は未完了。
+- 12月6日に再開し、アプリの動作確認を完了。
 
 ```
 
-- STEP 4 の apply の最後の行：
-- STEP 4 の `cloudfront_distribution_id`：
-- STEP 5 のログイン前の API の結果（`curl` の 1 行目）：
-- STEP 5 の Lambda のログ（STEP 5 の手順 7 のコマンドで表示された行）：
-
-```text
-
-```
-
-- 気づき・疑問：
+- 気づき・疑問：アプリを作成するために、用途や特性に応じた環境構築が必要であるが、初学者には難しい部分が多く、十分な事前検討が必要である。
 
 ## 宿題
 
 <!-- 基礎・実装・発展1・発展2の順に進め、できたところまで書いて提出します。 -->
 
-- どこまで進んだか：基礎 / 実装 / 発展1 / 発展2
-- やったこと：
+- どこまで進んだか：基礎
+- やったこと： 既存環境を再利用し、planで差分なしを確認した
 - 基礎の記録（動作・公開範囲・構成・月額試算。実装・発展1・発展2 は下の欄に書きます）：
 - AI ツールを使った箇所と、自分で確かめた範囲：
-- 気づき・疑問：
+- 気づき・疑問： 初めてのチャットアプリ作成は、初学者には環境設定が難しい。特にターミナルにどのコマンドを入力するかは全く分からないことから、生成ＡＩに質問する際は、条件設定を事前に整理しておかなければ、高額請求等が発生する懸念がある。
+
+
+### 基礎の記録
+- 画面はCloudFront経由で公開されている
+- ログインできるメールアドレスは allowed_emails に設定した利用者に限定される
+- APIは認証トークンを必要とする
+
+
+### Terraformの確認
+
+- `terraform fmt -check`：成功
+- `terraform validate`：成功
+- `terraform plan -out=day7.tfplan`：成功
+- 既存環境との差分はなく、`No changes` だった
+- メールアドレスの設定誤りによりCognitoユーザー置換が計画されたが、修正後のplanでは差分がなくなった
+- `terraform apply` は今回の再実施では行っていない
+
+
+### 動作確認
+
+- 公開URL：確認済み。
+- ログイン前後のアクセス：確認済み
+- 設定した利用者でログイン：成功
+- 短い質問を送信：成功（「こんにちは！」）
+- 回答が返ること：確認済み
+
+
+### CloudWatch Logsの確認
+
+- AWSアカウント：自分用の演習アカウントで確認
+- リージョン：us-east-1
+- ロググループ：/aws/lambda/simplechat-chat
+- SimpleChatから質問を送信した時刻付近のログを確認した
+- Lambdaの実行ログが記録されていることを確認した
+- エラーがないことを確認した
+
+
+
 
 ### 実装 の記録
 
@@ -74,6 +121,6 @@
 <!-- 宿題まで書き終え、もう AWS を使わないと決めたときに片付けて、この欄を書いて push します。
      期限を過ぎても発展を続ける場合は「後で行う」を選んで予定の時期を書き、片付けたらこの欄を書き直して push します。 -->
 
-- 片付けの状況：済 / 後で行う（予定の時期：　　）
+- 片付けの状況：済 / 後で行う（予定の時期：12月6日　　）
 - `terraform destroy` の最後の行：
 - state 用のバケットの削除（`delete-state-bucket.sh` の最後の行。バケット名に含まれるアカウント ID は伏せます）：
