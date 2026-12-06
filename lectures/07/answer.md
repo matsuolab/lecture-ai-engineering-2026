@@ -61,12 +61,15 @@
 
 <!-- 発展1 まで進んだら書きます。API キーは書きません。 -->
 
-- 接続先と、使ったモデル：
-- API の仕様（認証・リクエストとレスポンスの形）：
-- API キーの渡し方：
+- 接続先と、使ったモデル：Gemini API（`gemini-3.5-flash-lite`、`terraform.tfvars` の `model_id` で指定）
+- API の仕様（認証・リクエストとレスポンスの形）：`POST https://generativelanguage.googleapis.com/v1beta/models/{model_id}:generateContent` に `x-goog-api-key` ヘッダーと `Content-Type: application/json` で送信。会話履歴の `assistant` を `model` に変換し、`contents[].parts[].text` と `generationConfig`（`maxOutputTokens`、`temperature`、`topP`）を渡す。応答テキストは `candidates[0].content.parts[0].text`、トークン数は `usageMetadata` から取得。
+- API キーの渡し方：Terraform の state に平文が残らないよう AWS CLI で Secrets Manager シークレット（`simplechat/gemini-api-key`）を作成し、Terraform（`lambda.tf`）で `data "aws_secretsmanager_secret"` による ARN 参照、対象シークレット限定の `secretsmanager:GetSecretValue` IAM ポリシー、環境変数 `GEMINI_API_KEY_SECRET_ARN` を設定。`index.py` では `get_secret_value` で取得した値をグローバル変数 `gemini_api_key` にキャッシュ。
 - 観測した失敗と、その原因・修正の根拠：
-- 動作の結果（Lambda のログなど）：
-- 元に戻した結果（発展2 に進む場合。plan の最後の行と、ログの `Using model:`）：
+  - 事前に `curl` で最小リクエストを送り、HTTP 200 と `candidates[0].content.parts[0].text`・`usageMetadata` を確認したうえで実装・デプロイした。
+  - 端末操作の過程では、シェルへの HCL 直接貼り付けによるコマンド未検出エラーや、ヒアドキュメント終端・`git diff` ページャーでの停止が発生したが、`git restore` と Python によるファイル書き込みで復旧した。
+  - Lambda には `index.py` のみを配置する構成のため外部 SDK ではなく標準ライブラリ `urllib.request` を使用し、不要な再取得を避けるため API キーをグローバル変数に保持する設計とした。
+- 動作の結果（Lambda のログなど）：チャット画面から 2 ターン送信し、1 ターン目（`2026-12-06T00:19:32` 開始）は `Loaded Gemini API key from Secrets Manager` と `Using model: gemini-3.5-flash-lite` が出力され、`Duration: 3456.92 ms`、`usageMetadata` は `promptTokenCount: 16`、`candidatesTokenCount: 103`、`totalTokenCount: 119`。2 ターン目（`2026-12-06T00:19:53` 開始）は履歴の `assistant` を `model` に変換して送信し、シークレット再取得なしで `Duration: 1077.23 ms`、`promptTokenCount: 123`、`candidatesTokenCount: 87`、`totalTokenCount: 210` となった。
+- 元に戻した結果（発展2 に進む場合。plan の最後の行と、ログの `Using model:`）：`Plan: 0 to add, 1 to change, 1 to destroy.`、ログに `Using model: us.amazon.nova-lite-v1:0` が出力されることを確認。
 
 ### 発展2 の記録
 
