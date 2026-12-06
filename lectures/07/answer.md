@@ -75,11 +75,41 @@
 
 <!-- 基礎・実装・発展1・発展2の順に進め、できたところまで書いて提出します。 -->
 
-- どこまで進んだか：基礎 / 実装 / 発展1 / 発展2
-- やったこと：
+- どこまで進んだか：基礎
+- やったこと：基礎まで
 - 基礎の記録（動作・公開範囲・構成・月額試算。実装・発展1・発展2 は下の欄に書きます）：
-- AI ツールを使った箇所と、自分で確かめた範囲：
-- 気づき・疑問：
+  - 動作：model; us.amazon.nova-lite-v1:0, "inputTokens": 2, "outputTokens": 29, 実行時間; 2538.98 ms
+  - 公開範囲：
+    - Web画面はCloudFrontを通じて誰でもアクセスできる。
+    - チャットAPIはCognitoで認証された利用者のみ使用できる。
+    - 新規ユーザー登録は禁止されており、管理者が登録した利用者のみログインできる。
+    - S3バケットは一般公開されていない。
+  - 構成：
+
+| 役割 | AWSのサービス | Terraformリソース |
+| --- | --- | --- |
+| 画面の配信（CDN） | Amazon CloudFront | `aws_cloudfront_distribution.website` |
+| 画面ファイルの保存 | Amazon S3 | `aws_s3_bucket.website` |
+| 利用者の認証 | Amazon Cognito | `aws_cognito_user_pool.chatbot` |
+| APIの入口 | Amazon API Gateway | `aws_api_gateway_rest_api.chatbot` |
+| アプリの処理 | AWS Lambda（Python） | `aws_lambda_function.chat` |
+| 回答の生成 | Amazon Bedrock（Amazon Nova Lite） | `aws_iam_role_policy.chat_lambda_bedrock`|
+| ログ | Amazon CloudWatch Logs | `aws_cloudwatch_log_group.chat_lambda` |
+
+  - 月額試算：
+    - 使用モデル：us.amazon.nova-lite-v1:0
+    - 利用者数：100人
+    - 質問回数：1人あたり1日10回
+    - 利用日数：月20日
+    - 入力トークン数：2（実測値）
+    - 出力トークン数：29（実測値）
+月間質問数：100 × 10 × 20 = 20,000回
+    - 入力料金：20,000 × 2 / 1,000,000 × $0.06 = $0.0024
+    - 出力料金：20,000 × 29 / 1,000,000 × $0.24 = $0.1392
+月額推論費用は $0.1416（約21.24円）となる。
+
+- AI ツールを使った箇所と、自分で確かめた範囲：チャット画面での入力、log の確認部分、など
+- 気づき・疑問：軽くawsのサービスを使うのでさえ、github にあげるには気をつけることがたくさんあるんだと改めてわかった
 
 ### 実装 の記録
 
