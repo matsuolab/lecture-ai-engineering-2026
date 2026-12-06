@@ -1,0 +1,32 @@
+{
+  "measured_at": "2026-11-29T12:33:58+00:00",
+  "model_version": [
+    "gemini-3.5-flash-lite"
+  ],
+  "repeat": 3,
+  "fingerprint": {
+    "model": "gemini-3.5-flash-lite",
+    "instructions_sha": "b922c00126d0",
+    "tools_sha": "a56c8c139d05",
+    "index_sha": "600d7a3633d8",
+    "embedding_model": "gemini-embedding-001 (768次元)",
+    "rag_top_k": 5,
+    "eval_set": "data/eval/lec08_regression.jsonl v1",
+    "eval_set_sha": "c30b872a05e2",
+    "judge": "ルール判定（LLM 採点なし）"
+  },
+  "metrics": {
+    "pass_rate": 1,
+    "citation_rate": 1,
+    "expected_lecture_rate": 1,
+    "search_error_rate": 0,
+    "requests_per_question": 2.3333333333333335,
+    "searches_per_question": 1.3333333333333333,
+    "latency_sec": 2.5877777777777777,
+    "input_tokens": 31980,
+    "output_tokens": 1864,
+    "cost_usd": 0.014254000000000001,
+    "pass_rate_std": 0.0,
+    "citation_rate_std": 0.0
+  }
+}
