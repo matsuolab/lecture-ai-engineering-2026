@@ -4,23 +4,76 @@
 
 <!-- アカウント ID・メールアドレス・トークン・パスワード・画面の URL は書かないでください。`aws sts get-caller-identity` の `Arn` にはメールアドレスが含まれるので貼りません。plan は、problem.md の STEP 3 の手順 5 のコマンド（`terraform show -no-color day7.tfplan | sed ...`）の結果から貼ります。終わらなかった STEP は、空欄のままでかまいません。 -->
 
-- STEP 3 の plan の最後の行：
+- STEP 3 の plan の最後の行：`Plan: 36 to add, 0 to change, 0 to destroy.`
 - STEP 3 の plan のうち、`aws_lambda_function.chat` のブロック（`# aws_lambda_function.chat will be created` の行から、対応する `}` まで）：
 
-```text
+```
+  # aws_lambda_function.chat will be created
+  + resource "aws_lambda_function" "chat" {
+      + architectures                  = (known after apply)
+      + arn                            = (known after apply)
+      + code_sha256                    = (known after apply)
+      + filename                       = "./.build/chat_lambda.zip"
+      + function_name                  = "simplechat-chat"
+      + handler                        = "index.lambda_handler"
+      + id                             = (known after apply)
+      + invoke_arn                     = (known after apply)
+      + last_modified                  = (known after apply)
+      + memory_size                    = 128
+      + package_type                   = "Zip"
+      + publish                        = false
+      + qualified_arn                  = (known after apply)
+      + qualified_invoke_arn           = (known after apply)
+      + region                         = "us-east-1"
+      + reserved_concurrent_executions = -1
+      + response_streaming_invoke_arn  = (known after apply)
+      + role                           = (known after apply)
+      + runtime                        = "python3.14"
+      + signing_job_arn                = (known after apply)
+      + signing_profile_version_arn    = (known after apply)
+      + skip_destroy                   = false
+      + source_code_hash               = "97za2F2JQ5p2DkQFhVZZKgsRebHPG5rElraaqnXIPoM="
+      + source_code_size               = (known after apply)
+      + tags_all                       = {
+          + "Environment" = "Dev"
+          + "ManagedBy"   = "Terraform"
+          + "Project"     = "simplechat"
+        }
+      + timeout                        = 30
+      + version                        = (known after apply)
 
+      + environment {
+          + variables = {
+              + "MODEL_ID"                = "us.amazon.nova-lite-v1:0"
+              + "SHARED_BEDROCK_ROLE_ARN" = "arn:aws:iam::<ACCOUNT_ID>:role/simplechat-shared-bedrock"
+            }
+        }
+
+      + ephemeral_storage (known after apply)
+
+      + logging_config (known after apply)
+
+      + tracing_config (known after apply)
+    }
 ```
 
-- STEP 4 の apply の最後の行：
-- STEP 4 の `cloudfront_distribution_id`：
-- STEP 5 のログイン前の API の結果（`curl` の 1 行目）：
+- STEP 4 の apply の最後の行：`Apply complete! Resources: 36 added, 0 changed, 0 destroyed.`
+- STEP 4 の `cloudfront_distribution_id`：`E2SGQRFFFTU0PQ`
+- STEP 5 のログイン前の API の結果（`curl` の 1 行目）：`HTTP/2 401`
 - STEP 5 の Lambda のログ（STEP 5 の手順 7 のコマンドで表示された行）：
 
 ```text
-
+2026-12-07T06:02:13.822000+00:00 2026/12/07/[$LATEST]7dd11e7d6e2943a68db1f9a47c64fd6a Using model: us.amazon.nova-lite-v1:0
+2026-12-07T06:02:14.512000+00:00 2026/12/07/[$LATEST]7dd11e7d6e2943a68db1f9a47c64fd6a Bedrock response: {"output": {"message": {"content": [{"text": "Hello! How can I assist you today? If you have any questions or need information on a particular topic, feel free to let me know. Whether it's about science, technology, history, or something else, I'm here to help."}], "role": "assistant"}}, "stopReason": "end_turn", "usage": {"inputTokens": 1, "outputTokens": 52, "totalTokens": 53, "cacheReadInputTokenCount": 0, "cacheWriteInputTokenCount": 0}}
+2026-12-07T06:02:14.522000+00:00 2026/12/07/[$LATEST]7dd11e7d6e2943a68db1f9a47c64fd6a REPORT RequestId: 83685430-c03a-4f7f-b2f2-a620b2aa2c23	Duration: 2617.28 ms	Billed Duration: 2978 ms	Memory Size: 128 MB	Max Memory Used: 90 MB	Init Duration: 359.99 ms
 ```
 
 - 気づき・疑問：
+  - 気づき：会話を続けると、それまでの会話も入力に含まれるため、入力トークンが 1 → 65 → 337 と増えた。月額試算では、1 回ごとの数ではなく会話の長さを前提にする必要がある。
+  - 気づき：3 回目の質問は `stopReason` が `max_tokens`（出力 512 トークン）で、回答が途中で切れた可能性が高い。ログを見るまで、画面からは切れたことに気づきにくい。
+  - 気づき：出力が長いほど `Duration` が増えた（約 2.6 秒 → 4.0 秒）。実行環境が新しくなったときは、`Init Duration`（約 350 ms）が加わる。
+  - 疑問：`maxTokens` を増やすと、料金と応答時間はどう変わるか。
+  - 疑問：Lambda のメモリは 128 MB で使用量は 90 MB だった。メモリを増やすと速さや料金はどう変わるか。
 
 ## 宿題
 
