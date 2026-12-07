@@ -16,3 +16,9 @@ learning_log/
 
 # 第5回: 資料から再生成する検索DB
 .cache/rag/
+
+# 第8回: MLflow の記録（app/gate.py は .cache/mlflow/ に書く。オプションなしで mlflow server を起動したときの置き場所も除く）
+.cache/mlflow/
+mlflow.db
+mlruns/
+mlartifacts/
