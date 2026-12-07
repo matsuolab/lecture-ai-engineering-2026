@@ -4,17 +4,55 @@
 
 <!-- アカウント ID・メールアドレス・トークン・パスワード・画面の URL は書かないでください。`aws sts get-caller-identity` の `Arn` にはメールアドレスが含まれるので貼りません。plan は、problem.md の STEP 3 の手順 5 のコマンド（`terraform show -no-color day7.tfplan | sed ...`）の結果から貼ります。終わらなかった STEP は、空欄のままでかまいません。 -->
 
-- STEP 3 の plan の最後の行：
-- STEP 3 の plan のうち、`aws_lambda_function.chat` のブロック（`# aws_lambda_function.chat will be created` の行から、対応する `}` まで）：
+- STEP 3 の plan の最後の行：Plan: 36 to add, 0 to change, 0 to destroy.
+- STEP 3 の plan のうち、`aws_lambda_function.chat` のブロック（`# aws_lambda_function.chat will be created` の行から、対応する `}` まで）：aws_lambda_function.chat will be created
+  + resource "aws_lambda_function" "chat" {
+      + architectures                  = (known after apply)
+      + arn                            = (known after apply)
+      + code_sha256                    = (known after apply)
+      + filename                       = "./.build/chat_lambda.zip"
+      + function_name                  = "simplechat-chat"
+      + handler                        = "index.lambda_handler"
+      + id                             = (known after apply)
+      + invoke_arn                     = (known after apply)
+      + last_modified                  = (known after apply)
+      + memory_size                    = 128
+      + package_type                   = "Zip"
+      + publish                        = false
+      + qualified_arn                  = (known after apply)
+      + qualified_invoke_arn           = (known after apply)
+      + region                         = "us-east-1"
+      + reserved_concurrent_executions = -1
+      + response_streaming_invoke_arn  = (known after apply)
+      + role                           = (known after apply)
+      + runtime                        = "python3.14"
+      + signing_job_arn                = (known after apply)
+      + signing_profile_version_arn    = (known after apply)
+      + skip_destroy                   = false
+      + source_code_hash               = "97za2F2JQ5p2DkQFhVZZKgsRebHPG5rElraaqnXIPoM="
+      + source_code_size               = (known after apply)
+      + tags_all                       = {
+          + "Environment" = "Dev"
+          + "ManagedBy"   = "Terraform"
+          + "Project"     = "simplechat"
+        }
 
 ```text
 
 ```
 
-- STEP 4 の apply の最後の行：
-- STEP 4 の `cloudfront_distribution_id`：
-- STEP 5 のログイン前の API の結果（`curl` の 1 行目）：
-- STEP 5 の Lambda のログ（STEP 5 の手順 7 のコマンドで表示された行）：
+- STEP 4 の apply の最後の行：Apply complete! Resources: 36 added, 0 changed, 0 destroyed.
+- STEP 4 の `cloudfront_distribution_id`：EHP2KQ7ZTZ281
+- STEP 5 のログイン前の API の結果（`curl` の 1 行目）：HTTP/2 401 
+- STEP 5 の Lambda のログ（STEP 5 の手順 7 のコマンドで表示された行）：2026-12-07T13:49:30.139000+00:00 2026/12/07/[$LATEST]2c41c613473441538bc6abdfe167c7e2 Using model: us.amazon.nova-lite-v1:0
+2026-12-07T13:49:34.047000+00:00 2026/12/07/[$LATEST]2c41c613473441538bc6abdfe167c7e2 Bedrock response: {"output": {"message": {"content": [{"text": "おはようございます！今日も素晴らしい一日になりますように。何かお手伝いできることはありますか？"}], "role": "assistant"}}, "stopReason": "end_turn", "usage": {"inputTokens": 3, "outputTokens": 25, "totalTokens": 28, "cacheReadInputTokenCount": 0, "cacheWriteInputTokenCount": 0}}
+2026-12-07T13:49:34.049000+00:00 2026/12/07/[$LATEST]2c41c613473441538bc6abdfe167c7e2 REPORT RequestId: d98d188a-5416-4c18-8df9-be562256baf5    Duration: 5729.30 ms    Billed Duration: 6080 ms        Memory Size: 128 MB     Max Memory Used: 92 MB       Init Duration: 350.34 ms
+2026-12-07T13:54:06.041000+00:00 2026/12/07/[$LATEST]2c41c613473441538bc6abdfe167c7e2 Using model: us.amazon.nova-lite-v1:0
+2026-12-07T13:54:06.463000+00:00 2026/12/07/[$LATEST]2c41c613473441538bc6abdfe167c7e2 Bedrock response: {"output": {"message": {"content": [{"text": "ありがとう！何か特別なことをしたの？何でも話してね。僕はここにいるよ！😊"}], "role": "assistant"}}, "stopReason": "end_turn", "usage": {"inputTokens": 5, "outputTokens": 28, "totalTokens": 33, "cacheReadInputTokenCount": 0, "cacheWriteInputTokenCount": 0}}
+2026-12-07T13:54:06.465000+00:00 2026/12/07/[$LATEST]2c41c613473441538bc6abdfe167c7e2 REPORT RequestId: 398714c3-14a6-4e64-819e-55aa5869b959    Duration: 438.55 ms     Billed Duration: 439 ms Memory Size: 128 MB     Max Memory Used: 92 MB
+2026-12-07T13:54:23.268000+00:00 2026/12/07/[$LATEST]2c41c613473441538bc6abdfe167c7e2 Using model: us.amazon.nova-lite-v1:0
+2026-12-07T13:54:25.503000+00:00 2026/12/07/[$LATEST]2c41c613473441538bc6abdfe167c7e2 Bedrock response: {"output": {"message": {"content": [{"text": "このシステムは、主に以下のような構成で作られています。\n\n1. **データソース**：このシステムは、様々なデータソースから情報を収集します。これには、一般的な知識やデータベース、ウェブページなどの情報源が含まれます。\n\n2. **言語モデル**：このシステムの核となるのは、強力な自然言語処理（NLP）モデルです。このモデルは、大量のテキストデータを使用して学習され、文脈を理解し、人間のような会話を生成することができます。\n\n3. **ユーザーインターフェース**：ユーザーがこのシステムと対話するためのインターフェースです。これは、テキストベースのインターフェースであり、ユーザーはテキストメッセージを入力して、モデルからの応答を受け取ります。\n\n4. **処理パイプライン**：ユーザーからの入力が受信されると、この入力はまず自然言語処理のパイプラインを通過します。このパイプラインには、テキストの前処理、文脈の理解、応答の生成などが含まれます。\n\n5. **応答生成**：モデルは、ユーザーの入力に基づいて適切な応答を生成します。これには、文法的にも意味的にも正確なテキストを作成し、ユーザーの質問に答えることが目的です。\n\n6. **フィードバックループ**：ユーザーからのフィードバックは、システムの改善に役立ちます。このフィードバックは、将来のモデルの学習やシステムの改善に使用されます。\n\nこのシステムは、継続的に学習し、改善するために設計されています。新しいデータやフィードバックを活用して、より正確で有用な応答を提供する能力を向上させます。"}], "role": "assistant"}}, "stopReason": "end_turn", "usage": {"inputTokens": 56, "outputTokens": 384, "totalTokens": 440, "cacheReadInputTokenCount": 0, "cacheWriteInputTokenCount": 0}}
+2026-12-07T13:54:25.521000+00:00 2026/12/07/[$LATEST]2c41c613473441538bc6abdfe167c7e2 REPORT RequestId: 6f54c17f-ac01-4ee4-8bbe-2fe5f4e58965    Duration: 2253.16 ms    Billed Duration: 2254 ms        Memory Size: 128 MB     Max Memory Used: 92 MB
 
 ```text
 
