@@ -2,6 +2,8 @@
 
 import json
 
+from pytest import MonkeyPatch
+
 from app import tools
 
 
@@ -39,7 +41,7 @@ def test_lecture_summary():
     assert "まだありません" in tools.get_lecture_summary(99)
 
 
-def test_make_quiz_selects_a_term_from_the_requested_lecture(monkeypatch):
+def test_make_quiz_selects_a_term_from_the_requested_lecture(monkeypatch: MonkeyPatch):
     terms = [term for term in tools.load_glossary() if term["lecture"] == 2]
     monkeypatch.setattr(tools.random, "choice", lambda choices: choices[0])
 
