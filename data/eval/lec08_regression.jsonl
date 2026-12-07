@@ -1,0 +1,3 @@
+{"id": "lec01-5steps", "question": "第1回で説明された、AIエンジニアリングの5つの工程を教えてください。", "expect_lecture": 1}
+{"id": "lec02-lora", "question": "第2回の説明では、LoRAは何を固定し、何を学習しますか？", "expect_lecture": 2}
+{"id": "lec03-loop", "question": "第3回では、エージェントの「ループ」はどのような仕組みだと説明されましたか？", "expect_lecture": 3}
