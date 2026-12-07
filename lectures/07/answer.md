@@ -4,23 +4,71 @@
 
 <!-- アカウント ID・メールアドレス・トークン・パスワード・画面の URL は書かないでください。`aws sts get-caller-identity` の `Arn` にはメールアドレスが含まれるので貼りません。plan は、problem.md の STEP 3 の手順 5 のコマンド（`terraform show -no-color day7.tfplan | sed ...`）の結果から貼ります。終わらなかった STEP は、空欄のままでかまいません。 -->
 
-- STEP 3 の plan の最後の行：
+- STEP 3 の plan の最後の行：`Plan: 36 to add, 0 to change, 0 to destroy.`
 - STEP 3 の plan のうち、`aws_lambda_function.chat` のブロック（`# aws_lambda_function.chat will be created` の行から、対応する `}` まで）：
 
-```text
+```
+# aws_lambda_function.chat will be created
+  + resource "aws_lambda_function" "chat" {
+      + architectures                  = (known after apply)
+      + arn                            = (known after apply)
+      + code_sha256                    = (known after apply)
+      + filename                       = "./.build/chat_lambda.zip"
+      + function_name                  = "simplechat-chat"
+      + handler                        = "index.lambda_handler"
+      + id                             = (known after apply)
+      + invoke_arn                     = (known after apply)
+      + last_modified                  = (known after apply)
+      + memory_size                    = 128
+      + package_type                   = "Zip"
+      + publish                        = false
+      + qualified_arn                  = (known after apply)
+      + qualified_invoke_arn           = (known after apply)
+      + region                         = "us-east-1"
+      + reserved_concurrent_executions = -1
+      + response_streaming_invoke_arn  = (known after apply)
+      + role                           = (known after apply)
+      + runtime                        = "python3.14"
+      + signing_job_arn                = (known after apply)
+      + signing_profile_version_arn    = (known after apply)
+      + skip_destroy                   = false
+      + source_code_hash               = "97za2F2JQ5p2DkQFhVZZKgsRebHPG5rElraaqnXIPoM="
+      + source_code_size               = (known after apply)
+      + tags_all                       = {
+          + "Environment" = "Dev"
+          + "ManagedBy"   = "Terraform"
+          + "Project"     = "simplechat"
+        }
+      + timeout                        = 30
+      + version                        = (known after apply)
 
+      + environment {
+          + variables = {
+              + "MODEL_ID"                = "us.amazon.nova-lite-v1:0"
+              + "SHARED_BEDROCK_ROLE_ARN" = "arn:aws:iam::<ACCOUNT_ID>:role/simplechat-shared-bedrock"
+            }
+        }
+
+      + ephemeral_storage (known after apply)
+
+      + logging_config (known after apply)
+
+      + tracing_config (known after apply)
+    }
 ```
 
-- STEP 4 の apply の最後の行：
-- STEP 4 の `cloudfront_distribution_id`：
-- STEP 5 のログイン前の API の結果（`curl` の 1 行目）：
+- STEP 4 の apply の最後の行：`Apply complete! Resources: 36 added, 0 changed, 0 destroyed.`
+- STEP 4 の `cloudfront_distribution_id`："ENNUNL59ACN1P"
+- STEP 5 のログイン前の API の結果（`curl` の 1 行目）：`HTTP/2 401`
 - STEP 5 の Lambda のログ（STEP 5 の手順 7 のコマンドで表示された行）：
 
-```text
-
+```
+Using model: us.amazon.nova-lite-v1:0
+Bedrock response: {"output": {"message": {"content": [{"text": "Amazon Simple Storage Service (S3) is a cloud-based object storage service provided by Amazon Web Services (AWS). Here are the primary functions and features of Amazon S3:\n\n### Key Functions:\n1. **Storage**: S3 provides scalable and durable storage for a wide range of data types, including documents, backups, multimedia files, and more.\n\n2. **Durability and Availability**: \n    - **Durability**: S3 is designed to provide 99.999999999% (11 9's) durability of objects over a given year.\n    - **Availability**: S3 is designed to provide 99.99% availability of objects over a given year.\n\n3. **Scalability**: S3 can handle any amount of data and any level of request traffic, making it highly scalable.\n\n4. **Data Management**: \n    - **Storage Classes**: S3 offers different storage classes (e.g., S3 Standard, S3 Intelligent-Tiering, S3 Glacier, S3 Glacier Deep Archive) to optimize costs based on data access patterns.\n    - **Lifecycle Policies**: Users can define lifecycle policies to transition objects between storage classes automatically.\n\n5. **Security**:\n    - **Access Control**: S3 provides various access control mechanisms, including IAM roles, bucket policies, and ACLs (Access Control Lists).\n    - **Encryption**: Data can be encrypted at rest and in transit. S3 supports server-side encryption (SSE) and client-side encryption.\n    - **Data Backup and Archive**: S3 can be used for data backup and long-term archive storage.\n\n6. **Data Transfer**:\n    - **Data Transfer Options**: S3 provides options for data transfer, including AWS DataSync for large-scale data migrations and AWS Snowball for petabyte-scale data transport.\n    - **Transfer Acceleration**: S3 Transfer Acceleration enables fast, easy, and secure transfers of files over long distances.\n\n7. **Integration and Automation**:\n    - **Integration**: S3 integrates with a variety of AWS services, such as AWS Lambda, Amazon EMR, and Amazon Athena, to enable data processing, analytics, and machine learning.\n    - **Event Notifications**: S3 can trigger events and notify other AWS services (e.g., SNS, SQS, Lambda) when certain actions occur, like object uploads or deletions.\n\n8. **Data Analytics**: \n    - **Querying**:"}], "role": "assistant"}}, "stopReason": "max_tokens", "usage": {"inputTokens": 7, "outputTokens": 512, "totalTokens": 519, "cacheReadInputTokenCount": 0, "cacheWriteInputTokenCount": 0}}
+REPORT RequestId: fdc82d47-26f1-467d-8d14-d40248957aad  Duration: 7093.04 ms    Billed Duration: 7429 ms        Memory Size: 128 MB     Max Memory Used: 92 MB     Init Duration: 335.18 ms
 ```
 
-- 気づき・疑問：
+- 気づき・疑問：The API returned HTTP/2 401 when I send a request without a token. After I signed in and asked about Amazon S3, the Lambda log showed a response from Nova Lite. The response stopped at 512 output tokens with `max_tokens`, so I could see why the answer ended in the middle of a list.
 
 ## 宿題
 
