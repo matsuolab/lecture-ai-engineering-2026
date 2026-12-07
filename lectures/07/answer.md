@@ -77,7 +77,7 @@
 - どこまで進んだか：実装
 - やったこと：演習の STEP 1〜5 を終えた（基礎）。そのあと `model_id` を `us.amazon.nova-micro-v1:0` に変えて plan・apply し、同じ質問で Nova Lite と比べてから、Nova Lite に戻した（実装）。
 - 基礎の記録（動作・公開範囲・構成・月額試算。実装・発展1・発展2 は下の欄に書きます）：
-  - 動作：ログインして短い質問を送ると回答が返った（入力 16・出力 59 トークン、Lambda の処理時間 3032 ms）。ログインせずに API を呼ぶと `HTTP/2 401` が返った。
+  - 動作：ログインして短い質問を送ると回答が返った。ログでは、時刻 2026-12-06T18:23:53（ログの表示のまま）、使ったモデル `us.amazon.nova-lite-v1:0`、入力 16・出力 59 トークン、Lambda の処理時間 3032 ms（初回の起動 Init 343 ms は別に表示）、メモリの使用量 90 MB／128 MB。ログインせずに API を呼ぶと `HTTP/2 401` が返った。
   - 公開範囲：画面（CloudFront）は URL を知っていれば開けるが、ログインできるのは `allowed_emails` に入れた 1 件のアドレスだけ（Create Account のタブはない）。チャットの API は API Gateway が Cognito のトークンを確かめ、トークンがなければ 401 を返すので Lambda は呼ばれない。
   - 構成（`terraform state list` の 36 リソースを役割ごとに分けたもの）：
     - 画面の配信（CDN）：`aws_cloudfront_distribution.website`、`aws_cloudfront_origin_access_control.website`
