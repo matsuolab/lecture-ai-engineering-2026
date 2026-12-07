@@ -67,8 +67,17 @@
 - どこまで進んだか：基礎 / 実装 / 発展1 / 発展2
 - やったこと：
 - 基礎の記録（動作・公開範囲・構成・月額試算。実装・発展1・発展2 は下の欄に書きます）：
-- AI ツールを使った箇所と、自分で確かめた範囲：
-- 気づき・疑問：
+2026-12-07T13:49:30.139000+00:00 2026/12/07/、us.amazon.nova-lite-v1:0、"inputTokens": 3, "outputTokens": 25, "totalTokens": 28、5729.30 ms
+aws_cloudfront_distribution.website
+aws_s3_bucket.website
+aws_lambda_function.chat
+aws_api_gateway_authorizer.cognito
+aws_api_gateway_deployment.chatbot
+aws_cognito_user.allowed[0]
+20,000 回 * 21.3(inputAVG) * 0.077 / 1M tokens + 145.66(outputAVG) * 0.308 / 1M tokens = 0.093USD = ￥14
+
+- AI ツールを使った箇所と、自分で確かめた範囲：各ステップの回答とterraform state listの結果から構成のどこに該当するか
+- 気づき・疑問：入力トークン数に対して、出力トークンが多く、AIの返答は長い。今回は短い会話（挨拶）などしかしていなかったため、かなり安い金額で収まったが、本番では数倍の入出力トークン数がかかり、かなりの費用になることが想定される。改めて、予算の試算を行うことの重要性を学習することができた
 
 ### 実装 の記録
 
