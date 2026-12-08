@@ -10,6 +10,8 @@ from pathlib import Path
 
 from app.config import api_error_message
 
+from datetime import datetime
+
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 MAX_RESULTS = 3
 
@@ -126,3 +128,35 @@ def search_graph(query: str) -> str:
         return json.dumps({"error": str(e)}, ensure_ascii=False)
     except APIError as e:
         return json.dumps({"error": api_error_message(e.code)}, ensure_ascii=False)
+
+def make_quiz(lecture: int) -> str:
+    """指定した回の用語から 1つを選び、確認問題と答えを返す。"""
+    terms = [
+        term for term in load_glossary()
+        if term["lecture"] == lecture
+    ]
+    if not terms:
+        return f"第{lecture}回の用語が見つからないため、確認問題を作れません。"
+
+    import random
+    term = random.choice(terms)
+
+    return json.dumps(
+        {
+            "question": f"次の説明に当てはまる用語は何ですか？\n{term['definition']}",
+            "answer": term["term"],
+        },
+        ensure_ascii=False,
+    )
+
+
+LEARNING_LOG_DIR = Path(__file__).resolve().parent.parent / "learning_log"
+
+
+def save_learning_log(content: str) -> str:
+    """利用者が保存を希望した学習の記録を learning_log/ に保存する。"""
+    LEARNING_LOG_DIR.mkdir(parents=True, exist_ok=True)
+    filename = datetime.now().astimezone().strftime("%Y%m%d-%H%M%S-%f.md")
+    path = LEARNING_LOG_DIR / filename
+    path.write_text(content, encoding="utf-8")
+    return f"学習ログを {filename} として保存しました。"
