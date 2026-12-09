@@ -203,6 +203,14 @@
     background-color: #cccccc;
     cursor: not-allowed;
   }
+
+  .input-form button.stop-button {
+    background-color: #d13212;
+  }
+
+  .input-form button.stop-button:hover {
+    background-color: #b52a0d;
+  }
   
   /* エラーメッセージ */
   .error-message {
