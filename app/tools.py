@@ -31,6 +31,19 @@ def _names(entry: dict) -> list[str]:
         _normalize(a) for a in entry["aliases"]
     ]
 
+def save_learning_log(content: str) -> str:
+    """学習ログを保存する。
+
+    content に学習内容を Markdown 形式で書き、戻り値として保存先のパスを返す。
+    """
+    if not content.strip():
+        return "保存する学習内容が空です。"
+
+    LEARNING_LOG_DIR.mkdir(exist_ok=True)
+    path = LEARNING_LOG_DIR / f"{random.randint(0, 999999):06d}.md"
+    path.write_text(content + "\n", encoding="utf-8")
+    return f"learning_log/{path.name}"
+
 def make_quiz(lecture: int) -> str:
     """指定した回の用語集から1つを選び、確認問題と答えをかえす。
     
