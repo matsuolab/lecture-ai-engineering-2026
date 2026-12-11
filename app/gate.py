@@ -16,6 +16,7 @@ LLM による採点は使わない。安い検査から順に走らせる、と�
 
 import argparse
 import hashlib
+import importlib
 import json
 import re
 import statistics
