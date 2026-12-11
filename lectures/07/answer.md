@@ -70,16 +70,48 @@ HTTP/2 401
 ```
 
 - 気づき・疑問：  
-認証されていないリクエストはlambdaまで届かないので、不正なアクセスで課金が増えることはないことを知った。
+認証されていないリクエストはLambdaまで届かないので、不正なアクセスで課金が増えることはないことを知った。
 ## 宿題
 
 <!-- 基礎・実装・発展1・発展2の順に進め、できたところまで書いて提出します。 -->
 
-- どこまで進んだか：基礎 / 実装 / 発展1 / 発展2
-- やったこと：
+- どこまで進んだか：基礎
+- やったこと：初回デプロイと動作の確認
 - 基礎の記録（動作・公開範囲・構成・月額試算。実装・発展1・発展2 は下の欄に書きます）：
+  - 動作:  
+  2026-12-09 09:38（UTC）に画面から質問を1回送った。使ったモデルは us.amazon.nova-lite-v1:0。トークン数は入力6・出力105・合計111。Lambda の実行時間は 5629.90 ms（課金対象 5977 ms）、メモリは128MB中92MBを使用。初回の起動時間（Init Duration）は 346.15 ms
+
+  - 公開範囲:  
+    - 画面の URL：誰でも開けるが、ログインしないとチャットは使えない
+    - API：ログインせずに呼ぶと API Gateway が 401 を返し、Lambda は呼ばれない
+    - サインアップは画面からはできない。ログインできるのはallowed_emails に書いたアドレスだけ
+  - 構成:  
+    - 画面の配信（CloudFront）：aws_cloudfront_distribution.website、aws_cloudfront_origin_access_control.website
+    - 画面ファイルの保存（S3）：  
+    aws_s3_bucket.website とその CORS・ポリシー・公開ブロックの設定、aws_s3_object.*（index.html・config.js・JS・CSS）
+    - 利用者の認証（Cognito）：  
+    aws_cognito_user_pool.chatbot、aws_cognito_user_pool_client.chatbot、aws_cognito_user.allowed[0]
+    - API の入口（API Gateway）：aws_api_gateway_rest_api.chatbot、resource・method・integration・response の各リソース、authorizer.cognito、deployment.chatbot、stage.prod
+    - アプリの処理（Lambda）：  
+    aws_lambda_function.chat、aws_lambda_permission.api_gateway、aws_iam_role.chat_lambda、aws_iam_role_policy_attachment.chat_lambda_basic
+    - 回答の生成（Bedrock）：  
+    専用のリソースはなく、aws_iam_role_policy.chat_lambda_bedrock（呼び出す権限）と Lambda の環境変数 MODEL_ID で指定している
+    - ログ（CloudWatch Logs）：  
+    aws_cloudwatch_log_group.chat_lambda
+  - 月額試算
+    - 一か月の利用者数の仮定: 利用者 100 人 × 1 日 10 回 × 20 日 = 20,000 回
+    - 使ったモデル（terraform output model_id）の入力・出力の単価: Amazon Bedrock の料金ページ（Standard Tier）で、Nova Lite は入力 $0.06/100万tokens、出力 $0.24/100万tokens
+    - 1回あたりのトークン数：4往復の会話を2回行い、ログの usage 8回分を平均した。入力 約630 tokens、出力 約395 tokens。
+    - 推論の月額: 20,000 ×（630 × $0.06/1M ＋ 395 × $0.24/1M）＝ 約 $2.65/月
+    - 推論以外（無料利用枠を引く前）：Lambda 約 $0.25、API Gateway 約 $0.07、CloudFront 約 $0.06、S3 ほぼ $0、CloudWatch Logs 約 $0.03。合計 約 $0.41/月。推論と合わせて 約 $3.06/月。
+    - 無料利用枠：2025年7月15日以降に作られたアカウントは12か月の無料枠はない。ずっと無料の枠は残っており、Lambda、CloudFront、CloudWatch Logsは、今回の想定の利用量なら枠内に収まる。API Gateway の毎月100万回の枠と S3 の5GBの枠は、2025年7月15日より前のアカウント向けの12か月の枠で、新しいアカウントではクレジットで払う扱いになる。講座のアカウントで `aws freetier get-free-tier-usage` を実行すると無料枠の項目は空で、`aws freetier get-account-plan-state` は「このアカウントのデータがない」（ResourceNotFoundException）だった。講座のアカウントは運営の組織の下で作られており、個人のアカウントの無料プランやクレジットは使われていないと考えられる。
+
 - AI ツールを使った箇所と、自分で確かめた範囲：
-- 気づき・疑問：
+  - AI（Claude）を使った箇所：エラーの原因の切り分け（Bedrock の ThrottlingException、認証情報の切れ、ディレクトリの間違い）、Terraform・Lambda などの用語の説明。構成。アカウントのクレジットstatusの確認。
+  - 自分で確かめた範囲: 月額試算の計算と、推論以外のサービスの単価の見積もり、ログの確認
+  
+- 気づき・疑問：  
+構成を見ると今回デプロイしたシステムは様々な部品からなるということが判明した。しかし予想以上にその部品の種類は豊富でそれらを管理することはかなり負担であり、Terraformの意義を感じた。今後これらをAIに完全に任せるためにはどのような仕組みを気づけばよいのだろうか
 
 ### 実装 の記録
 
