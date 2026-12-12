@@ -5,8 +5,29 @@
 <!-- 終わらなかった STEP は、空欄のままでかまいません。 -->
 
 - STEP 1〜3 の判定（合格／不合格）：
+  STEP1：合格
+  STEP2：不合格
+  STEP3：合格
 - STEP 2 で不合格になった原因（run の比較とトレースから分かったこと）：
+　app/agent.py の INSTRUCTIONS から ”- 根拠ごとに「第N回・PDF p.N」を付ける。資料に記載された例・誤答・過去の仕様を区別する。"を削除したことが原因．
+　MLflowのrunの値が，以下のようになっていた．
+
+　値,出典の指示なし,STEP1 のrun　　　　　　　　　　　　　　　
+　citation_rate,0,1
+　expected_lecture_rate,0,1
+　pass_rate,0,1
+
+  トレースで検索の出力を見ると，search_materialsのspanの出力には，回とページ番号が記載されていた．
+　そのため，原因は検索ではなく，指示の変更であることが確定できた．
+  "results":[
+    {"page_id":"lec01-main-p034",
+    　"document_id":"lec01-main",
+    　"lecture":1,
+    　...
+    }
+  ]
 - 気づき・疑問：
+　MLflowのrun実行後の値やトレースでの検索で，テストに不合格の場合の原因を分析できることがわかった．
 
 ## 宿題
 
