@@ -71,11 +71,22 @@ terraform plan -out=day7.tfplan
 
 アプリの構成とコマンドの一覧は [simplechat/README.md](simplechat/README.md) にあります。
 
+## 第8回：変更を記録し、品質ゲートで止める
+
+演習・宿題の手順は [lectures/08/problem.md](lectures/08/problem.md)、結果の記入先は [lectures/08/answer.md](lectures/08/answer.md) です。
+
+品質ゲート（`app/gate.py`）は、テスト（段階0）と、退行ケースでの回答の判定（段階1）を順に走らせ、結果を MLflow に run として記録します。MLflow は `uv run --with` で一時的に足して動かします。
+
+```bash
+uv run --with mlflow==3.18.0 python -m app.gate          # 段階0 → 段階1。結果を記録する
+uv run python -m app.gate --stage 0                      # 段階0だけ（APIキー不要）
+uv run --with mlflow==3.18.0 mlflow server --backend-store-uri sqlite:///.cache/mlflow/mlflow.db --port 5000
+```
+
 ## 構成
 
 ```
 .devcontainer/   Codespaces の環境定義（Python 3.12、uv、Node.js、Terraform、AWS CLI。起動時に uv sync --frozen）
-.github/workflows/test.yml  PR ごとにテストを実行（fork では Actions タブで有効化が必要）
 app/
   config.py      モデル名とAPIキーの読み込み
   ask.py         第1回：LLMに質問する
@@ -86,10 +97,11 @@ app/
   mcp_server.py  第6回：用語集を公開する MCP サーバー
   mcp_agent.py   第6回：MCP サーバーのツールを使うエージェント（MCP クライアント）
   mcp_servers.json 第6回：使う MCP サーバーの設定（mcpServers 形式）
+  gate.py        第8回：品質ゲート（段階0・段階1）と、MLflow への記録
 data/
   glossary.json  講座の用語集
   lectures/      各回の要点
-  eval/          第4回：評価セット（lec04_cases.jsonl）と採点の基準（rubric.md）
+  eval/          第4回：評価セット（lec04_cases.jsonl）と採点の基準（rubric.md）。第8回：退行ケース（lec08_regression.jsonl）、ゲートの設定（lec08_gate.json）、ベースライン（lec08_baseline.json）
   rag_data/      第5回：講義資料本文（lectures.json）、目次（tree.json）、ページ・用語の関係（graph.json）、検索DB（index.sqlite3）
 tools/
   annotate.py    第4回：評価セットにラベルを付ける画面（Streamlit。uv run --with で一時的に足して動かす）
@@ -97,6 +109,7 @@ tools/
 lectures/NN/
   problem.md     その回の演習と宿題
   answer.md      あなたが記入して提出するファイル
+  （08/gate.yml  第8回 宿題の発展：GitHub Actions でゲートを走らせる設定の雛形）
 notebooks/       第2回：Google Colab で動かす LoRA のノートブック（lora_format_tuning.ipynb）
 scripts/
   build_rag_index.py 第5回：教材を埋め込み、検索DBを作成する
