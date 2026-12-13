@@ -1,0 +1,19 @@
+2026/12/13 11:16:50 INFO mlflow.tracing.export.async_export_queue: Flushing the async trace logging queue before program exit. This may take a while...
+[条件] モデル gemini-3.5-flash-lite ／ 指示 b922c00126d0 ／ 評価セット data/eval/lec08_regression.jsonl v1 ／ コミット 36c8023
+[段階0] テストを実行します（LLM を呼びません）
+  30 passed in 4.37s
+  ベースラインから変わったもの: 行動（ツール）（答えが変わりうるので、段階1で測る必要があります）
+[段階1] 退行ケース 3 件で回答を作り、ルールで判定します（LLM を呼びます）
+  lec01-5steps   出典 ✓  検索 ✓  検索エラーなし ✓  根拠の回 ✓  → 合格（モデル応答 2 回・2.6 秒）
+  lec02-lora     出典 ✓  検索 ✓  検索エラーなし ✓  根拠の回 ✓  → 合格（モデル応答 2 回・2.5 秒）
+  lec03-loop     出典 ✓  検索 ✓  検索エラーなし ✓  根拠の回 ✓  → 合格（モデル応答 2 回・2.3 秒）
+[集計]
+  退行ケースの合格率: 1.00（ベースライン 1.00 ± 0.00）
+  出典付与率: 1.00（ベースライン 1.00 ± 0.00）
+  検索エラーの割合: 0.00（ベースライン 0.00）
+  1回の質問のモデル応答: 2.00（ベースライン 2.33）
+  1回の質問の時間: 平均 2.5 秒・中央値 2.5 秒・最大 2.6 秒（ベースライン 平均 2.6 秒）
+[判定] 合格：退行ケースはすべて合格しました
+[run] MLflow に記録しました（experiment: lec08-gate ／ run: 元に戻した）
+  画面で見るには、別のターミナルで次を実行します:
+  uv run --with mlflow==3.18.0 mlflow server --backend-store-uri sqlite:///.cache/mlflow/mlflow.db --port 5000

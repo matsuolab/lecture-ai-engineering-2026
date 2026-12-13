@@ -1,0 +1,29 @@
+== 結果
+STEP1 {'pass_rate': 1.0, 'citation_rate': 1.0, 'requests_per_question': 2.333, 'input_tokens': 11795.0, 'output_tokens': 687.0, 'latency_sec': 3.123, 'latency_sec_median': 3.15, 'latency_sec_max': 3.72}
+出典の指示なし {'pass_rate': 0.0, 'citation_rate': 0.0, 'requests_per_question': 2.333, 'input_tokens': 11624.0, 'output_tokens': 481.0, 'latency_sec': 3.087, 'latency_sec_median': 2.9, 'latency_sec_max': 3.95}
+元に戻した {'pass_rate': 1.0, 'citation_rate': 1.0, 'requests_per_question': 2.0, 'input_tokens': 8092.0, 'output_tokens': 528.0, 'latency_sec': 2.463, 'latency_sec_median': 2.55, 'latency_sec_max': 2.58}
+予備モデル {'pass_rate': 1.0, 'citation_rate': 1.0, 'requests_per_question': 2.0, 'input_tokens': 24611.0, 'output_tokens': 2192.0, 'latency_sec': 3.099, 'latency_sec_median': 2.32, 'latency_sec_max': 4.91}
+== run ごとに値が違う条件
+model_version {'STEP1': 'gemini-3.5-flash-lite', '出典の指示なし': 'gemini-3.5-flash-lite', '元に戻した': 'gemini-3.5-flash-lite', '予備モデル': 'gemini-3.1-flash-lite'}
+model {'STEP1': 'gemini-3.5-flash-lite', '出典の指示なし': 'gemini-3.5-flash-lite', '元に戻した': 'gemini-3.5-flash-lite', '予備モデル': 'gemini-3.1-flash-lite'}
+instructions_sha {'STEP1': 'b922c00126d0', '出典の指示なし': 'f5b3ae3f5037', '元に戻した': 'b922c00126d0', '予備モデル': 'b922c00126d0'}
+repeat {'STEP1': '1', '出典の指示なし': '1', '元に戻した': '1', '予備モデル': '3'}
+git_dirty {'STEP1': 'False', '出典の指示なし': 'True', '元に戻した': 'False', '予備モデル': 'False'}
+== STEP 2 の検索結果（ページ番号があるか）
+Traceback (most recent call last):
+  File "<stdin>", line 15, in <module>
+  File "/home/vscode/.cache/uv/archive-v0/clEOMMh5EblhSjrr/lib/python3.12/site-packages/mlflow/utils/annotations.py", line 280, in wrapper
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/home/vscode/.cache/uv/archive-v0/clEOMMh5EblhSjrr/lib/python3.12/site-packages/mlflow/tracing/fluent.py", line 1234, in search_traces
+    results = get_results_from_paginated_fn(
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/vscode/.cache/uv/archive-v0/clEOMMh5EblhSjrr/lib/python3.12/site-packages/mlflow/utils/__init__.py", line 279, in get_results_from_paginated_fn
+    page_results = paginated_fn(max_results_per_page, next_page_token)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/vscode/.cache/uv/archive-v0/clEOMMh5EblhSjrr/lib/python3.12/site-packages/mlflow/tracing/fluent.py", line 1222, in pagination_wrapper_func
+    return TracingClient().search_traces(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/vscode/.cache/uv/archive-v0/clEOMMh5EblhSjrr/lib/python3.12/site-packages/mlflow/tracing/client.py", line 358, in search_traces
+    raise MlflowException(
+mlflow.exceptions.MlflowException: Run da05502113fd40e5852996bb8fc9a0a5 belongs to experiment 1, which is not in the list of locations provided: ['0']. Please include experiment 1 in the `locations` parameter to search for traces from this run.
