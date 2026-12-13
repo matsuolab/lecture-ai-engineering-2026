@@ -34,7 +34,18 @@ EXPERIMENT = "lec08-gate"
 
 # 回答の中の出典「第N回・PDF p.N」。N（回）を取り出す
 CITATION = re.compile(r"第\s*(\d+)\s*回\s*[・･、,]?\s*PDF\s*p\.?\s*\d+")
-CHECK_NAMES = {"citation": "出典", "searched": "検索", "no_search_error": "検索エラーなし", "expected_lecture": "根拠の回"}
+PAGE_CITATION = re.compile(
+    r"第\s*(\d+)\s*回\s*[・･、,]?\s*PDF\s*p\.?\s*(\d+)"
+    r"((?:\s*[、,]\s*p\.?\s*\d+)*)"
+)
+PAGE_NUMBER = re.compile(r"p\.?\s*(\d+)")
+CHECK_NAMES = {
+    "citation": "出典",
+    "searched": "検索",
+    "no_search_error": "検索エラーなし",
+    "expected_lecture": "根拠の回",
+    "cited_pages_retrieved": "出典のページ",
+}
 
 # 答えを決めるもの（モデル・指示・参照データ・行動・物差し）と、run に記録する項目の対応
 CATEGORIES = {
@@ -150,6 +161,15 @@ def stage0(current: dict, baseline: dict | None) -> bool:
 
 
 # ---------------------------------------------------------------- 段階1
+def extract_cited_pages(answer: str) -> set[tuple[int, int]]:
+    cited_pages: set[tuple[int, int]] = set()
+    for lecture_text, first_page_text, additional_pages in PAGE_CITATION.findall(answer):
+        lecture = int(lecture_text)
+        cited_pages.add((lecture, int(first_page_text)))
+        cited_pages.update((lecture, int(page)) for page in PAGE_NUMBER.findall(additional_pages))
+    return cited_pages
+
+
 def check_answer(answer: str, called: list[str], search_errors: list[str], expect_lecture: int,
                  retrieved: set[tuple[int, int]]) -> dict:
     """ルールで判定する。どれも LLM を呼ばずに決まる。
@@ -157,12 +177,14 @@ def check_answer(answer: str, called: list[str], search_errors: list[str], expec
     retrieved は、検索で取得したページの (回, ページ) の集まり。例: {(2, 51), (2, 52)}
     """
     cited = {int(n) for n in CITATION.findall(answer)}
-    # TODO(第8回 宿題・実装): 回答に書いたページが retrieved に含まれるかを確かめるルールを足そう
+    cited_pages = extract_cited_pages(answer)
+
     return {
         "citation": bool(cited),
         "searched": "search_materials" in called,
         "no_search_error": not search_errors,
         "expected_lecture": expect_lecture in cited,
+        "cited_pages_retrieved": bool(cited_pages) and cited_pages <= retrieved,
     }
 
 
@@ -196,6 +218,7 @@ def run_case(agent, case: dict, model) -> dict:
         "passed": all(checks.values()),
         "search_errors": search_errors,
         "retrieved": sorted(retrieved),
+        "cited_pages": sorted(extract_cited_pages(answer)),
         "searches": called.count("search_materials"),
         "requests": usage.requests,
         "input_tokens": usage.input_tokens,
@@ -230,7 +253,29 @@ def print_case(r: dict) -> None:
     if not r["passed"]:
         for error in r["search_errors"]:
             print(f"      検索のエラー: {error}")
-        print(f"      回答の冒頭: {r['answer'][:80].replace(chr(10), ' ')}…")
+        if not r["checks"].get("cited_pages_retrieved", True):
+            cited_pages = set(r.get("cited_pages", []))
+            retrieved = set(r.get("retrieved", []))
+            for lecture, page in sorted(cited_pages - retrieved):
+                matching_lectures = {item_lecture for item_lecture, _ in retrieved}
+                matching_pages = {item_page for _, item_page in retrieved}
+                if lecture in matching_lectures and page in matching_pages:
+                    reason = "回とページの組み合わせ違い"
+                elif lecture in matching_lectures:
+                    reason = "ページ違い"
+                elif page in matching_pages:
+                    reason = "回違い"
+                else:
+                    reason = "回・ページとも検索結果にありません"
+                print(f"      引用不一致: 第{lecture}回 PDF p.{page}（{reason}）")
+            retrieved_text = "、".join(
+                f"第{lecture}回 PDF p.{page}" for lecture, page in sorted(retrieved)
+            ) or "なし"
+            print(f"      検索取得ページ（引用候補）: {retrieved_text}")
+            print("      回答全文:")
+            print(f"      {r['answer']}")
+        else:
+            print(f"      回答の冒頭: {r['answer'][:80].replace(chr(10), ' ')}…")
 
 
 def summarize(rounds: list[list[dict]]) -> dict:
