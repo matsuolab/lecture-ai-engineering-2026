@@ -4,16 +4,18 @@
 
 <!-- アカウント ID・メールアドレス・トークン・パスワード・画面の URL は書かないでください。`aws sts get-caller-identity` の `Arn` にはメールアドレスが含まれるので貼りません。plan は、problem.md の STEP 3 の手順 5 のコマンド（`terraform show -no-color day7.tfplan | sed ...`）の結果から貼ります。終わらなかった STEP は、空欄のままでかまいません。 -->
 
-- STEP 3 の plan の最後の行：
+- STEP 3 の plan の最後の行：Terraform has compared your real infrastructure against your configuration
+and found no differences, so no changes are needed.
+
 - STEP 3 の plan のうち、`aws_lambda_function.chat` のブロック（`# aws_lambda_function.chat will be created` の行から、対応する `}` まで）：
 
 ```text
 
 ```
 
-- STEP 4 の apply の最後の行：
-- STEP 4 の `cloudfront_distribution_id`：
-- STEP 5 のログイン前の API の結果（`curl` の 1 行目）：
+- STEP 4 の apply の最後の行：website_bucket_name = "simplechat-web-2de627395d0b68a1adb2ee947e"
+- STEP 4 の `cloudfront_distribution_id`：E3FFTN5CUWAROG
+- STEP 5 のログイン前の API の結果（`curl` の 1 行目）：AWSで認証されず、これ以上進めませんでした。
 - STEP 5 の Lambda のログ（STEP 5 の手順 7 のコマンドで表示された行）：
 
 ```text
@@ -21,16 +23,16 @@
 ```
 
 - 気づき・疑問：
-
+AWSで認証されず、これ以上進めませんでした。
 ## 宿題
 
 <!-- 基礎・実装・発展1・発展2の順に進め、できたところまで書いて提出します。 -->
 
-- どこまで進んだか：基礎 / 実装 / 発展1 / 発展2
-- やったこと：
+- どこまで進んだか：基礎 
+- やったこと：STEP 4 まで実行できましたが、STEP 5で送付されてきたパスワードを入力しましたがエラーとなりそれ以降進むことができませんでした。
 - 基礎の記録（動作・公開範囲・構成・月額試算。実装・発展1・発展2 は下の欄に書きます）：
 - AI ツールを使った箇所と、自分で確かめた範囲：
-- 気づき・疑問：
+- 気づき・疑問：認証のむつかしさを実感しました。
 
 ### 実装 の記録
 
