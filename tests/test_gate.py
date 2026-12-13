@@ -30,6 +30,9 @@ def test_citation_rule():
     searched, pages = ["search_materials"], {(2, 52)}
     assert gate.check_answer("元の重みは固定します（第2回・PDF p.52）", searched, [], 2, pages)["citation"]
     assert gate.check_answer("第2回 PDF p.51, p.52 を参照", searched, [], 2, pages)["expected_lecture"]
+    assert gate.check_answer("第2回 PDF p.51, p.52 を参照", searched, [], 2, pages)["cited_pages_retrieved"] is False
+    assert gate.check_answer("第2回 PDF p.52 を参照", searched, [], 2, pages)["cited_pages_retrieved"]
+    assert not gate.check_answer("第2回 PDF p.99 を参照", searched, [], 2, pages)["cited_pages_retrieved"]
     checks = gate.check_answer("元の重みは固定します。", searched, [], 2, pages)
     assert not checks["citation"] and not checks["expected_lecture"]
     assert not gate.check_answer("（第3回・PDF p.12）", searched, [], 2, pages)["expected_lecture"]
@@ -72,6 +75,63 @@ def test_search_error_is_detected(monkeypatch):
     monkeypatch.setattr("app.retrieval.search", broken)
     r = gate.run_case(agent_module.agent, CASE, fake_model("（第2回・PDF p.52）"))
     assert not r["checks"]["no_search_error"] and not r["passed"]
+
+
+def test_print_case_shows_full_answer_when_cited_page_is_not_retrieved(capsys):
+    answer = "短い回答の冒頭。\n回答の最後にある内容です。"
+    gate.print_case({
+        "id": "lec03-loop",
+        "checks": {"cited_pages_retrieved": False},
+        "passed": False,
+        "requests": 2,
+        "latency_sec": 1.0,
+        "search_errors": [],
+        "answer": answer,
+        "cited_pages": [(3, 52)],
+        "retrieved": [(2, 52)],
+    })
+
+    output = capsys.readouterr().out
+    assert "引用不一致: 第3回 PDF p.52（回違い）" in output
+    assert "検索取得ページ（引用候補）: 第2回 PDF p.52" in output
+    assert "回答全文:" in output
+    assert answer in output
+
+
+def test_print_case_identifies_wrong_page(capsys):
+    gate.print_case({
+        "id": "lec03-loop",
+        "checks": {"cited_pages_retrieved": False},
+        "passed": False,
+        "requests": 2,
+        "latency_sec": 1.0,
+        "search_errors": [],
+        "answer": "回答（第3回・PDF p.99）",
+        "cited_pages": [(3, 99)],
+        "retrieved": [(3, 52)],
+    })
+
+    output = capsys.readouterr().out
+    assert "引用不一致: 第3回 PDF p.99（ページ違い）" in output
+    assert "検索取得ページ（引用候補）: 第3回 PDF p.52" in output
+
+
+def test_print_case_keeps_answer_excerpt_for_other_failures(capsys):
+    answer = "短い回答の冒頭。" + "続き" * 50
+    gate.print_case({
+        "id": "lec03-loop",
+        "checks": {"cited_pages_retrieved": True, "citation": False},
+        "passed": False,
+        "requests": 2,
+        "latency_sec": 1.0,
+        "search_errors": [],
+        "answer": answer,
+    })
+
+    output = capsys.readouterr().out
+    assert "回答の冒頭:" in output
+    assert "回答全文:" not in output
+    assert answer not in output
 
 
 def test_fingerprint_detects_instruction_change(monkeypatch):
