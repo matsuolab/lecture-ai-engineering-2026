@@ -74,11 +74,29 @@ REPORT RequestId: af86822d-097d-4b2b-9c9c-7d8ae7100bfd Duration: 2995.72 ms     
 
 <!-- 基礎・実装・発展1・発展2の順に進め、できたところまで書いて提出します。 -->
 
-- どこまで進んだか：基礎 / 実装 / 発展1 / 発展2
+- どこまで進んだか：基礎
 - やったこと：
 - 基礎の記録（動作・公開範囲・構成・月額試算。実装・発展1・発展2 は下の欄に書きます）：
-- AI ツールを使った箇所と、自分で確かめた範囲：
-- 気づき・疑問：
+動作：
+時刻：2026-12-13T02:08:13(UTC)、使ったモデル：us.amazon.nova-lite-v1:0、トークン数：入力トークン数=11,出力トークン数=337,合計トークン数=348、実行時間：4001.69 ms
+公開範囲：
+画面を開いてログインしている状態で質問を入力すれば、回答が返ってくるが、ログインしていない状態では、認証エラーとなり回答が返ってこない。allowed_emailsで設定した以外のメールアドレスではサインアップもログインもできない状態となっている。allowed_emailsで設定するメールアドレスを変更することでサインアップする人の範囲を設定することができる。
+構成：
+画面の配信|Amazon CloudFront|Web画面を利用者に配信する。
+画面ファイルの保存|Amazon S3|HTML、JavaScript、CSSなどのフロントエンドファイルを保存する。
+利用者の認証|Amazon Cognito|ユーザー情報を管理し、利用者の認証を行う。
+APIの入口|Amazon API Gateway|利用者からのチャットリクエストを受け付け、認証後にバックエンドへ連携する。
+アプリの処理|AWS Lambda|チャットメッセージを受け取り、AIモデルへの問い合わせなどの処理を行う。
+回答の生成|Amazon Bedrock|AIモデルを利用してユーザーへの回答を生成する。
+ログ管理|Amazon CloudWatch Logs|Lambdaの実行ログを保存し、アプリケーションの動作確認やエラー調査に利用する。
+月額試算：
+1 か月の質問数を10名のプロジェクトメンバーが利用するとして以下のように仮定する
+利用者 10 人 × 1 日 50 回 × 20 日 = 10,000 回
+1 回あたりの入力トークン数を50、出力のトークン数を300とする。
+amazon nova lite 1.0の料金はAmazon Bedrock 料金ページによれば、100万トークンあたり、入力$0.06 / 出力$0.24とされていることから、
+推論の月額=10,000*(50*0.06+300*0.24)/1,000,000=$0.75
+- AI ツールを使った箇所と、自分で確かめた範囲：構成についてchatGPTを使って整理した。
+- 気づき・疑問：AWSの利用の構成そのものは理解できるものの、具体的なアプリのデプロイについて理解するのが難しかった。推論に必要な料金はモデルがそれほど高度ではないということもあって意外と安いと感じた。
 
 ### 実装 の記録
 
@@ -125,3 +143,51 @@ REPORT RequestId: af86822d-097d-4b2b-9c9c-7d8ae7100bfd Duration: 2995.72 ms     
 - 片付けの状況：済 / 後で行う（予定の時期：　　）
 - `terraform destroy` の最後の行：
 - state 用のバケットの削除（`delete-state-bucket.sh` の最後の行。バケット名に含まれるアカウント ID は伏せます）：
+
+
+
+（ログ）terraform state listの出力
+data.archive_file.chat_lambda
+data.aws_caller_identity.current
+data.aws_cloudfront_cache_policy.caching_optimized
+data.aws_cloudfront_response_headers_policy.security_headers
+data.aws_iam_policy_document.chat_lambda_bedrock
+data.aws_iam_policy_document.lambda_assume_role
+data.aws_iam_policy_document.website_bucket
+data.aws_region.current
+aws_api_gateway_authorizer.cognito
+aws_api_gateway_deployment.chatbot
+aws_api_gateway_gateway_response.cors["DEFAULT_4XX"]
+aws_api_gateway_gateway_response.cors["DEFAULT_5XX"]
+aws_api_gateway_integration.chat_post
+aws_api_gateway_integration.options["chat"]
+aws_api_gateway_integration.options["root"]
+aws_api_gateway_integration_response.options["chat"]
+aws_api_gateway_integration_response.options["root"]
+aws_api_gateway_method.chat_post
+aws_api_gateway_method.options["chat"]
+aws_api_gateway_method.options["root"]
+aws_api_gateway_method_response.options["chat"]
+aws_api_gateway_method_response.options["root"]
+aws_api_gateway_resource.chat
+aws_api_gateway_rest_api.chatbot
+aws_api_gateway_stage.prod
+aws_cloudfront_distribution.website
+aws_cloudfront_origin_access_control.website
+aws_cloudwatch_log_group.chat_lambda
+aws_cognito_user.allowed[0]
+aws_cognito_user_pool.chatbot
+aws_cognito_user_pool_client.chatbot
+aws_iam_role.chat_lambda
+aws_iam_role_policy.chat_lambda_bedrock
+aws_iam_role_policy_attachment.chat_lambda_basic
+aws_lambda_function.chat
+aws_lambda_permission.api_gateway
+aws_s3_bucket.website
+aws_s3_bucket_cors_configuration.website
+aws_s3_bucket_policy.website
+aws_s3_bucket_public_access_block.website
+aws_s3_object.config_js
+aws_s3_object.frontend["assets/index-CcxwEGk7.css"]
+aws_s3_object.frontend["assets/index-Y9S7VBKr.js"]
+aws_s3_object.index_html
