@@ -4,12 +4,12 @@
 
 <!-- [tool call] の行は、表示された行をそのまま貼り付けてください。終わらなかった STEP は、空欄のままでかまいません。 -->
 
-- STEP 1 のツールの名前：
-- STEP 2 の [tool call]：
-- STEP 3 の [tool call]：
-- STEP 4 の [tool call]：
+- STEP 1 のツールの名前：MLflow 
+- STEP 2 の [tool call]：search_materials
+- STEP 3 の [tool call]：：search_materials
+- STEP 4 の [tool call]：：search_materials　
 - 気づき・疑問：
-
+「処理が成功した」ことと、「品質が合格した」ことは同じではない。
 ## 宿題
 
 <!-- 基礎・実装・発展のどれか1つに取り組めば完了です。 -->
