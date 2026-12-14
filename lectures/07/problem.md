@@ -87,11 +87,13 @@ node --version
 第7回の開始時点（`lec07-start` タグ）から始めます。次のコマンドを上から順に実行し、そのあと手順 3 の Rebuild を行います。
 
 ```bash
-git fetch https://github.com/matsuolab/lecture-ai-engineering-2026.git tag lec07-start
+git fetch -f https://github.com/matsuolab/lecture-ai-engineering-2026.git tag lec07-start
 git switch -c lec07 lec07-start
 ```
 
 Sync fork で衝突の表示が出た場合も、こちらで始めます。「Discard commits」は押しません（自分のコミットが消えます）。
+
+- `-f` は、前に取得した `lec07-start` が手元にあっても、最新の位置に付け直すためのものです（教材を更新したときに、タグを付け直すことがあります）
 
 ### STEP 1：AWS にログインし、実行先を確かめる（約3分）
 
@@ -144,6 +146,7 @@ aws bedrock-runtime converse \
 
 - `Arn` の末尾には、ログインした人のメールアドレスが含まれます。`aws sts get-caller-identity` の結果は、`answer.md` やチャットに貼らないでください
 - `export AWS_PROFILE=...` は、ターミナルを開き直すと消えます。新しいターミナルでは、もう一度実行します
+- 手順 5 で `AccessDeniedException`（`Your account is currently being verified`）か `ThrottlingException`（`Too many tokens per day`）が出ても、そのまま STEP 2 に進みます。今年度に作ったアカウントでは、AWS 側の確認が終わっておらず、まだ Bedrock を使えないことがあります。その場合は、アプリの Lambda が運営の共有の Bedrock に自動で切り替えます（[共有の Bedrock について](#共有の-bedrock-について)）
 
 ### STEP 2：state の保存先を作り、画面をビルドする（約3分）
 
@@ -200,15 +203,19 @@ terraform plan -out=day7.tfplan
 4. plan の表示で、次の 3 つを確かめます
    - 最後の行が `Plan: 36 to add, 0 to change, 0 to destroy.` で、**作成（add）だけ** であること（`allowed_emails` にアドレスを 1 つ書いた場合。1 つ増やすごとに 1 増えます）
    - `aws_cloudfront_distribution`、`aws_cognito_user_pool`、`aws_cognito_user`（`allowed_emails` のユーザー）、`aws_lambda_function` などが作られること
-   - `aws_iam_role_policy.chat_lambda_bedrock` で、Lambda に許可される操作が `bedrock:InvokeModel` と `bedrock:InvokeModelWithResponseStream` であること
-5. plan の表示から、`# aws_lambda_function.chat will be created` の行を探し、そこから対応する `}` までを `answer.md` に貼り付けます。関数名・実行環境（`runtime`）・環境変数（`MODEL_ID`）・タイムアウトなど、作られる Lambda の設定を目で確かめます
+   - `aws_iam_role_policy.chat_lambda_bedrock` で、Lambda に許可される操作が `bedrock:InvokeModel` と `bedrock:InvokeModelWithResponseStream` であること（[共有の Bedrock](#共有の-bedrock-について) のロールを引き受ける `sts:AssumeRole` も含まれます）
+5. 保存した計画を、アカウント ID とメールアドレスを伏せて表示します。表示から `# aws_lambda_function.chat will be created` の行を探し、そこから対応する `}` までを `answer.md` に貼り付けます。関数名・実行環境（`runtime`）・環境変数（`MODEL_ID`、`SHARED_BEDROCK_ROLE_ARN`）・タイムアウトなど、作られる Lambda の設定を目で確かめます
+
+```bash
+terraform show -no-color day7.tfplan | sed -E 's/[0-9]{12}/<ACCOUNT_ID>/g; s/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+/<EMAIL>/g'
+```
 
 - `terraform init` は、provider（AWS を操作する部品）をダウンロードし、state の保存先として STEP 2 のバケットを設定します。provider の版は `.terraform.lock.hcl` で固定しています
 - `terraform fmt -check` は、何も表示されなければ問題ありません
-- plan の表示が流れて見えなくなったときは、`terraform show day7.tfplan` で、保存した計画をもう一度表示できます
 - 想定外の削除（destroy）や置き換え（replace）、広すぎる権限、別のアカウントが表示されたら、その場で止めて確認します
 - `allowed_emails` を例のまま（`@example.com`）にしていると、plan がエラーで止まります
-- plan の表示の `aws_cognito_user` の部分には、メールアドレスが出ます。`answer.md` に貼るのは、手順 5 の Lambda の部分だけにします
+- **`answer.md` に plan を貼るときは、宿題も含めて、いつも手順 5 のコマンドの結果からコピーします。** `terraform plan` の画面の表示には、冒頭の読み込みの行（`Read complete`、`Refreshing state...`）や最後の出力欄（`aws_account_id`）、`aws_cognito_user` の部分に、アカウント ID やメールアドレスが出ます。`terraform show` の表示には読み込みの行が出ず、残りの ID とアドレスは `sed` で `<ACCOUNT_ID>`・`<EMAIL>` に置き換わります。貼る前に、置き換わっていることを目で確かめます
+- `answer.md` に貼るのは、手順 5 の Lambda の部分だけにします
 
 ### STEP 4：適用（apply）して、公開 URL を得る（約5分）
 
@@ -289,7 +296,7 @@ git push -u origin lec07
 
 4. GitHub で、`lec07` から自分の fork の `main` への PR を作ります。base repository が自分の fork になっていることを確認します
 
-STEP 5 まで終わらなかった場合は、終わったところまでを書いて提出し、続きは同じブランチに push します。演習が終わったら、AWS のリソースは残したまま、[宿題](#宿題どれか1つで完了) に進みます。
+STEP 5 まで終わらなかった場合は、終わったところまでを書いて提出し、続きは同じブランチに push します。演習が終わったら、AWS のリソースは残したまま、[宿題](#宿題基礎から順に進める) に進みます。
 
 ### 片付け
 
@@ -342,6 +349,23 @@ terraform plan
 - `terraform.tfvars` は Git に入れていないので、前回変えた値（`allowed_account_ids`、`allowed_emails`、`model_id` など）を書き直します
 - 何も変えていなければ、`terraform plan` は `No changes.` になります
 
+### 共有の Bedrock について
+
+**第 7 回の授業のための一時的な仕組みです。最終課題などでは利用不可。共有のロールは宿題提出期限のあとに消えます。**
+
+今年度に作ったアカウントでは、AWS 側の確認が終わっておらず、まだ Bedrock を使えないことがあります。そのため、アプリの Lambda（`simplechat/lambda/index.py`）は次のように動きます。
+
+- まず、自分のアカウントの Bedrock を呼びます。使えれば、今までどおり自分のアカウントで動きます
+- `AccessDeniedException`（アカウントの確認中）か `ThrottlingException`（1 日のトークン数の枠が 0）が返ったときだけ、運営のアカウントにある共有のロール（`terraform.tfvars` の `shared_bedrock_role_arn`。既定値のままで使えます）を引き受けて、そちらの Bedrock を呼びます
+- 切り替えたときは、Lambda のログに `Switching to the shared Bedrock role` の行が出ます。STEP 5 の手順 7 のコマンドの `--filter-pattern` に `?Switching` を加えると表示されます
+- 一度切り替えると、その Lambda が動いている間は共有のほうを使い続けます
+
+注意すること：
+
+- 共有の Bedrock で使えるのは、Amazon Nova のモデル（`us.amazon.nova-lite-v1:0`、`us.amazon.nova-micro-v1:0` など）だけです。ほかのモデルに変えると、`AccessDeniedException` で 500 になります
+- 共有の Bedrock の枠（毎分のリクエスト数など）は、切り替えた受講者全員で分け合います。混み合うと `ThrottlingException`（429）で 500 になることがあります。少し時間をおいてから、もう一度質問してください
+- 共有のロールが消えたあとは、自分のアカウントで Bedrock を使えない場合、質問すると 500 になります。この仕組みを前提にしたアプリを作らないでください
+
 ### うまくいかないとき
 
 解決しないときは、チャットで、症状と表示されたメッセージを知らせてください。アカウント ID・トークン・パスワードは伏せます。
@@ -357,14 +381,17 @@ terraform plan
 | `Error acquiring the state lock` と出る | 別の terraform コマンドが実行中です。終わるのを待ってから、もう一度実行します |
 | 招待メールが届かない、仮パスワードの期限（7 日）が切れた | 迷惑メールのフォルダを確かめます。送り直すときは、`simplechat/terraform` で `aws cognito-idp admin-create-user --user-pool-id "$(terraform output -raw user_pool_id)" --username <メールアドレス> --message-action RESEND` を実行します |
 | 画面で `Incorrect username or password.` と出る | パスワードのほかに、`allowed_emails` に書いたアドレスと、入力したアドレスが同じかも確かめます（登録されていないアドレスでも、同じメッセージが出ます）。`allowed_emails` を変えたときは、plan と apply をやり直します |
-| URL を開くと画面は出るが、質問すると 500 になる | 画面には詳しい理由を返さないので、STEP 5 の手順 7 で Lambda のログ（`Error:` の行）を見ます。`AccessDeniedException` なら、Bedrock の権限かモデル ID を確かめます |
+| URL を開くと画面は出るが、質問すると 500 になる | 画面には詳しい理由を返さないので、STEP 5 の手順 7 で Lambda のログ（`Error:` の行）を見ます。`AccessDeniedException` なら、Bedrock の権限かモデル ID を確かめます（[共有の Bedrock](#共有の-bedrock-について) に切り替えている場合は、Amazon Nova のモデルだけが使えます） |
+| ときどき質問が 500 になり、ログに `ThrottlingException` がある | [共有の Bedrock](#共有の-bedrock-について) に切り替えている場合、受講者全員で枠を分け合っているため、混み合うと起きます。少し時間をおいてから、もう一度質問します |
 | plan に想定外の削除（destroy）や置き換え（replace）がある | 適用せずに止めます。何を変えたか（`git diff`）と、どのリソースが影響を受けるかを確かめます |
 
 API Gateway・Lambda を単体でテストする方法は、[simplechat/README.md](../../simplechat/README.md) の「トラブルシューティング」を見てください。
 
-## 宿題（どれか1つで完了）
+## 宿題（基礎から順に進める）
 
-基礎・実装・発展1・発展2 の 4 つから 1 つを選びます。どれか 1 つに取り組めば完了です。
+基礎・実装・発展1・発展2 の 4 つを順に進め、レベルごとの結果を記録します。できたところまでを提出します。
+
+実装と発展1 では、記録を書いたら変更を元に戻してから、次のレベルに進みます。発展2 は、基礎を終えたときと同じ状態から始めます。
 
 | レベル | 内容 | 記録すること |
 |---|---|---|
@@ -373,7 +400,7 @@ API Gateway・Lambda を単体でテストする方法は、[simplechat/README.m
 | 発展1 | LLM の接続先を、Bedrock 以外の API に変えます | API の仕様・観測した失敗・修正の根拠 |
 | 発展2 | Lambda を新旧 2 つの版で動かし、一部だけ新しい版に流して確かめてから切り替え、切り戻します。続けて、同じ作業を AI に行わせ、人は報告を読んで承認します | 各段階の plan の差分・振り分けの結果・判断の基準・切り戻しにかかった時間・AI の報告と承認の記録 |
 
-どのレベルも、`answer.md` を書き終えて提出し、もう AWS を使わないと決めたら [片付け](#片付け) をします。期限を過ぎても発展を続けたい場合は、片付ける予定の時期を書いて提出すれば、片付けは後に回してかまいません。
+どこまで進んだ場合も、`answer.md` を書き終えて提出し、もう AWS を使わないと決めたら [片付け](#片付け) をします。期限を過ぎても発展を続けたい場合は、片付ける予定の時期を書いて提出すれば、片付けは後に回してかまいません。
 
 ### 基礎の進め方
 
@@ -413,11 +440,12 @@ terraform apply day7.tfplan
 
 - 画面を変えると、ファイル名（`assets/index-<ハッシュ>.js`）がビルドごとに変わるので、S3 上の古い画面ファイルの削除（destroy）が plan に出ます。これは意図した変更です。`aws_s3_bucket` や `aws_cloudfront_distribution` の削除や置き換えが出たときは、適用せずに止めます
 - モデルを変えるときは、利用の権限・API の形式・料金も確かめます。Nova 以外のモデルでは、`index.py` のリクエストの形式を変える必要がある場合があります
-- 戻し方も記録します。変更を元に戻して、もう一度 plan と apply をします（`git diff` で変更点を確かめ、`git restore <ファイル>` で戻せます）
+- 戻し方も記録します。発展1 に進む前に、変更を元に戻して、もう一度 plan と apply をします（`git diff` で変更点を確かめ、`git restore <ファイル>` で戻せます。`terraform.tfvars` は Git に入っていないので、変えた場合は手で元の値に書き直します）
+- `answer.md` に貼る plan の差分は、STEP 3 の手順 5 のコマンド（`terraform show -no-color day7.tfplan | sed ...`）の結果から取ります。apply のあとの `terraform plan` の画面の表示には、冒頭の読み込みの行にアカウント ID とメールアドレスが出ます
 
 ### 発展1の進め方：LLM の接続先を変える
 
-`simplechat/lambda/index.py` の `bedrock_client.invoke_model(...)` が、LLM を呼び出している部分です。ここを書き換えて、接続先を変えます。
+`simplechat/lambda/index.py` の `invoke_bedrock(...)`（中で `bedrock_client.invoke_model(...)` を呼びます）が、LLM を呼び出している部分です。ここを書き換えて、接続先を変えます。Bedrock を呼ばなくなるので、[共有の Bedrock](#共有の-bedrock-について) への切り替えも使われなくなります。
 
 | 接続先 | 例 | 確かめること |
 |---|---|---|
@@ -458,7 +486,7 @@ curl -s "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flas
 
 | 項目 | Bedrock（Nova、今のコード） | Gemini API |
 |---|---|---|
-| 呼び出し先 | `bedrock_client.invoke_model(modelId=...)` | `POST https://generativelanguage.googleapis.com/v1beta/models/<モデル>:generateContent` |
+| 呼び出し先 | `invoke_bedrock(modelId=...)`（`bedrock_client.invoke_model`） | `POST https://generativelanguage.googleapis.com/v1beta/models/<モデル>:generateContent` |
 | 認証 | Lambda の実行ロール（IAM） | ヘッダー `x-goog-api-key` |
 | 会話の履歴 | `messages`。役割は `user`・`assistant` | `contents`。役割は `user`・`model` |
 | 発言の本文 | `"content": [{"text": ...}]` | `"parts": [{"text": ...}]` |
@@ -503,6 +531,17 @@ aws secretsmanager delete-secret --secret-id simplechat/gemini-api-key --force-d
 - 外部の API に送った質問は、その提供者に送られます。Gemini API の無料枠では、送った内容が Google のサービスの改善に使われることがあるので、個人情報や秘密の情報は送らないでください
 - Lambda から呼んだ場合も、無料枠のレート制限（429）は同じようにかかります。観測した失敗として記録してかまいません
 
+#### 発展1を終えたら元に戻す
+
+発展2 は、Bedrock を呼ぶ元の状態から始めます。発展2 の例やログの見方（`maxTokens`、`stopReason`、`Using model:` の行など）は、元の `index.py` が前提です。発展1 の記録を書いたら、次の手順で戻します。
+
+1. リポジトリ直下で `git diff` を実行して変更点を確かめ、`git restore simplechat/lambda/index.py simplechat/terraform/lambda.tf` で戻します。ほかにも変えたファイルがあれば、それも戻します（変更をコミットした場合は、`git log` で発展1 の前のコミットを確かめ、`git restore --source=<コミット> <ファイル>` で戻します）
+2. `terraform.tfvars` の `model_id` を `"us.amazon.nova-lite-v1:0"` に書き直します（`terraform.tfvars` は Git に入っていないので、`git restore` では戻りません）
+3. `simplechat/terraform` で `terraform plan -out=day7.tfplan` を実行し、発展1 で加えた Secrets Manager の権限が外れることと、`aws_lambda_function.chat` の更新（`source_code_hash`・環境変数）だけであることを確かめてから（出力の `model_id` も変わります。発展1 の権限を別のリソースで加えた場合は `Plan: 0 to add, 1 to change, 1 to destroy.` になります）、`terraform apply day7.tfplan` で適用します
+4. 画面から質問して回答が返ること、ログの `Using model:` の行が `us.amazon.nova-lite-v1:0` になっていることを確かめます
+
+Secrets Manager に保存したシークレットは残ります。発展2 では使いませんが、AWS を使い終えるときに [片付け](#片付け) で削除します。戻した結果は、`answer.md` の発展1 の記録に書きます。
+
 ### 発展2の進め方：Blue/Green で切り替え、切り戻す
 
 **Blue/Green** は、今の版（Blue）を動かしたまま新しい版（Green）を用意し、確かめてから切り替える方法です。一部の利用だけを Green に流して様子を見ることを **カナリア**、問題があったときに Blue に戻すことを **切り戻し** と呼びます。Lambda では、次の 2 つを使います。
@@ -519,7 +558,15 @@ API Gateway が関数ではなくエイリアス `live` を呼ぶようにする
                                       └→ バージョン 2（Green）10%
 ```
 
+発展2 は、実装・発展1 の変更を戻した状態（基礎を終えたときと同じ状態）から始めます。発展1 の変更が残っているときは、先に [発展1を終えたら元に戻す](#発展1を終えたら元に戻す) の手順で戻します。始める前に、次の 3 つを確かめます。
+
+- リポジトリ直下で `git status` を実行し、`simplechat/` の下に変更がないこと
+- `terraform.tfvars` の `model_id` が `"us.amazon.nova-lite-v1:0"` であること
+- `simplechat/terraform` で `terraform plan` を実行し、`No changes.` と出ること
+
 発展2 は、2 段階で進めます。**2-1 を自分で終えてから**、2-2 で同じ作業を AI に行わせます。
+
+各段階の plan は、実装と同じく `terraform plan -out=day7.tfplan` で保存してから `terraform apply day7.tfplan` で適用します。`answer.md` に貼る plan は、STEP 3 の手順 5 のコマンド（`terraform show -no-color day7.tfplan | sed ...`）の結果から取ります。
 
 #### 2-1：自分で切り替え・切り戻しをする
 
@@ -699,7 +746,7 @@ Green の変更：<例：index.py の maxTokens を 16 にする（わざと小�
 
 ### 宿題の提出
 
-演習と同じ `lectures/07/answer.md` の「宿題」欄に、取り組んだレベル、やったこと、レベルごとの「記録すること」、気づき・疑問を書き、同じ `lec07` ブランチに push します。AI ツールは使ってかまいません。AI ツールを使った箇所と、自分で確かめた範囲を分けて書いてください。
+演習と同じ `lectures/07/answer.md` の「宿題」欄に、どこまで進んだか、やったこと、進んだレベルごとの「記録すること」、気づき・疑問を書き、同じ `lec07` ブランチに push します。AI ツールは使ってかまいません。AI ツールを使った箇所と、自分で確かめた範囲を分けて書いてください。
 
 ## 参考
 
