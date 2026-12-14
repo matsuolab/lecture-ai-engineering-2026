@@ -5,8 +5,17 @@
 <!-- 終わらなかった STEP は、空欄のままでかまいません。 -->
 
 - STEP 1〜3 の判定（合格／不合格）：
+    STEP1 合格
+    STEP2 不合格
+    STEP3
 - STEP 2 で不合格になった原因（run の比較とトレースから分かったこと）：
+    runの比較ではinstructions_shaが異なる
+    citation_rateが1→0に変化
+    入力tokenが増加7436→10515
+    出力tokenも増加507→636
+    search_materialsではpageが出力されているものの、outputには出典および根拠でのテキストページ表示なし
 - 気づき・疑問：
+    MLflowに記録するのは後々重くならないのか。
 
 ## 宿題
 
