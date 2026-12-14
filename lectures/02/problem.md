@@ -38,6 +38,8 @@ Colab loses variables when the session disconnects, so start again from section 
 
 > Colab's free tier limits GPU usage time. Always delete the runtime when you finish.
 > If you cannot get a GPU or cannot finish training in time, follow section 4b of the notebook and compare and discuss the instructor's T4 results. When submitting, set `executed_training_myself` to `False` and describe in answer.md how far you ran the notebook yourself.
+>
+> [Instructor’s T4 reference results](reference/README.md)
 
 Even with a fixed seed, GPU training is not perfectly reproducible. It is normal for your "remaining questions" to differ from your classmate's; compare failure types instead.
 
