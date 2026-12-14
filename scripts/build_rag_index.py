@@ -14,8 +14,8 @@ from app import retrieval as r
 
 
 def embedding_text(page: dict) -> str:
-    """Add lecture, section, and title metadata to page text for indexing. Keep the Japanese lecture prefix for compatibility with the bundled embeddings."""
-    return (f"第{page['lecture']}回 {page['document_title']}\n{page['section']}\n"
+    """Add lecture, section, and title metadata to page text for indexing."""
+    return (f"Lecture {page['lecture']} {page['document_title']}\n{page['section']}\n"
             f"{page['title']}\n{page['content']}")
 
 

@@ -1,6 +1,6 @@
-# Terraform の state を保存する S3 バケットの設定（例）
-# 通常は ../scripts/setup-state-bucket.sh が backend.hcl を自動で作成する。
-# 手で作る場合は、このファイルを backend.hcl にコピーして値を変更する。
+# Example S3 backend configuration for Terraform state
+# Normally ../scripts/setup-state-bucket.sh generates backend.hcl.
+# To configure manually, copy this file to backend.hcl and set the values.
 bucket       = "simplechat-tfstate-123456789012-us-east-1"
 key          = "simplechat/terraform.tfstate"
 region       = "us-east-1"

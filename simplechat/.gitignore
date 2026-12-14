@@ -1,7 +1,7 @@
-# 第7回: simplechat 用（パスはこのフォルダからの相対パス）
+# Lecture 07 simplechat files. Paths are relative to this folder.
 
 # Terraform
-# .terraform.lock.hcl（provider のバージョン固定）は Git で共有する
+# Track .terraform.lock.hcl to pin provider versions.
 **/.terraform/*
 *.tfstate
 *.tfstate.*
@@ -16,16 +16,16 @@ override.tf.json
 *_override.tf
 *_override.tf.json
 terraform/.build/
-# state バケットの設定（アカウント ID を含むため各自で作成する）
+# State bucket settings, generated per user because they contain the account ID.
 terraform/backend.hcl
 
-# 画面（React）の依存関係とビルド結果
-# frontend/package-lock.json（依存パッケージの版の固定）は Git で共有する
+# React dependencies and build output
+# Track frontend/package-lock.json to pin dependency versions.
 frontend/node_modules/
 frontend/build/
-# ローカル開発用の設定（VITE_ で始まる環境変数）
+# Local development settings (environment variables beginning with VITE_)
 frontend/.env*.local
 
-# Lambda のテスト結果など
+# Lambda test output and similar files
 response.json
 *.log

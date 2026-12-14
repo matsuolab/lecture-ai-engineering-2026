@@ -13,7 +13,7 @@ body {
       monospace;
   }
 
-  /* Amplify UI のカスタマイズ */
+  /* Amplify UI customization */
   :root {
     --amplify-colors-brand-primary-10: #f0f8ff;
     --amplify-colors-brand-primary-20: #d1e9ff;

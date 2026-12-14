@@ -32,8 +32,8 @@
     "regenerated": false
   },
   "files_sha256": {
-    "index.sqlite3": "2cb6cb94c02c880c875d0196c6e6bcd18f1eca41191c737e0b7c2da2557e8a01",
-    "lectures.json": "b1bc21decb57e3149359089f4362f5b191b83e21f80b9f6c2ce1ff05b704fa57",
+    "index.sqlite3": "330f1c05596af2cf41450fc5301ae35b2c30dc9efa91503e5a3528bac72f4fdf",
+    "lectures.json": "ebce5a1d5f40d2a15371f184ef526cdfdcf40261289f99e6e56518e41eae9598",
     "tree.json": "6727625ba815fb2d84694ad534cc9b1fc22093cabd00f84bf62d0a4d2dd9c523",
     "graph.json": "5a3021dd22fa5d2666c6a11c3cb6178c0f5fe9101fda61d8f268be5258851355",
     "page_sources.json": "3b147a27562f350856c80e46c1f63f69f6483f5ab3aaf323ecc2576532f43f21"

@@ -22,7 +22,7 @@
   // Secrets requested when creating a Codespace.
   "secrets": {
     "GEMINI_API_KEY": {
-      "description": "Google AI Studio で発行した Gemini API キー",
+      "description": "Gemini API key issued in Google AI Studio",
       "documentationUrl": "https://aistudio.google.com/apikey"
     }
   },

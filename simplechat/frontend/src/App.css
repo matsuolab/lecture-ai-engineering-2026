@@ -1,6 +1,6 @@
 /* App.css */
 
-/* 全体のレイアウト */
+/* Page layout */
 .App {
     display: flex;
     flex-direction: column;
@@ -11,7 +11,7 @@
     font-family: Arial, sans-serif;
   }
 
-  /* ヘッダー */
+  /* Header */
   .App-header {
     display: flex;
     justify-content: space-between;
@@ -26,7 +26,7 @@
     font-size: 24px;
   }
 
-  /* ヘッダーボタン */
+  /* Header buttons */
   .header-buttons {
     display: flex;
     gap: 10px;
@@ -59,7 +59,7 @@
     background-color: #e0e0e0;
   }
 
-  /* チャットコンテナ */
+  /* Chat container */
   .chat-container {
     flex: 1;
     display: flex;
@@ -67,14 +67,14 @@
     overflow: hidden;
   }
 
-  /* メッセージコンテナ */
+  /* Message container */
   .messages-container {
     flex: 1;
     overflow-y: auto;
     padding: 20px 0;
   }
 
-  /* ウェルカムメッセージ */
+  /* Welcome message */
   .welcome-message {
     text-align: center;
     margin: 40px 0;
@@ -86,7 +86,7 @@
     color: #232f3e;
   }
 
-  /* メッセージスタイル */
+  /* Message styles */
   .message {
     margin-bottom: 20px;
     display: flex;
@@ -128,7 +128,7 @@
     margin-bottom: 0;
   }
 
-  /* タイピングインジケーター */
+  /* Typing indicator */
   .typing-indicator {
     display: flex;
     padding: 12px 16px;
@@ -165,7 +165,7 @@
     }
   }
 
-  /* 入力フォーム */
+  /* Input form */
   .input-form {
     display: flex;
     padding: 15px 0;
@@ -204,7 +204,7 @@
     cursor: not-allowed;
   }
 
-  /* エラーメッセージ */
+  /* Error message */
   .error-message {
     color: #d13212;
     background-color: #fff0f0;
@@ -214,7 +214,7 @@
     text-align: center;
   }
 
-  /* フッター */
+  /* Footer */
   footer {
     text-align: center;
     padding: 15px 0;
@@ -223,7 +223,7 @@
     border-top: 1px solid #eaeaea;
   }
 
-  /* レスポンシブデザイン */
+  /* Responsive layout */
   @media (max-width: 600px) {
     .App-header h1 {
       font-size: 20px;
@@ -234,9 +234,9 @@
     }
   }
 
-  /* AWS Amplify UI のカスタマイズ */
+  /* AWS Amplify UI customization */
   :root {
-    /* プライマリカラー */
+    /* Primary color */
     --amplify-colors-brand-primary-10: #f0f8ff;
     --amplify-colors-brand-primary-20: #d1e9ff;
     --amplify-colors-brand-primary-40: #a3d2ff;
@@ -245,25 +245,25 @@
     --amplify-colors-brand-primary-90: #2196f3;
     --amplify-colors-brand-primary-100: #0d8bf0;
 
-    /* セカンダリカラー */
+    /* Secondary color */
     --amplify-colors-brand-secondary-80: #ff9900;
 
-    /* フォント */
+    /* Fonts */
     --amplify-fonts-default-variable: 'Arial', sans-serif;
     --amplify-fonts-default-static: 'Arial', sans-serif;
 
-    /* ボーダー */
+    /* Borders */
     --amplify-radii-small: 4px;
     --amplify-radii-medium: 8px;
     --amplify-radii-large: 12px;
 
-    /* スペーシング */
+    /* Spacing */
     --amplify-space-small: 1rem;
     --amplify-space-medium: 1.5rem;
     --amplify-space-large: 2rem;
   }
 
-  /* Authenticator コンテナのカスタマイズ */
+  /* Authenticator container styles */
   .amplify-authenticator {
     --amplify-colors-background-primary: #ffffff;
     --amplify-colors-background-secondary: #f5f5f5;
@@ -273,7 +273,7 @@
     --amplify-components-tabs-item-hover-color: #e88a00;
   }
 
-  /* Authenticator ボタンのカスタマイズ */
+  /* Authenticator button styles */
   .amplify-button[data-variation='primary'] {
     background-color: #ff9900;
   }
@@ -282,23 +282,23 @@
     background-color: #e88a00;
   }
 
-  /* フォームフィールドのカスタマイズ */
+  /* Form field styles */
   .amplify-field-group input:focus {
     border-color: #ff9900;
   }
 
-  /* ヘッダーのカスタマイズ */
+  /* Header styles */
   .amplify-heading {
     color: #232f3e;
   }
 
-  /* エラーメッセージのカスタマイズ */
+  /* Error message styles */
   .amplify-alert[data-variation='error'] {
     border-color: #d13212;
     background-color: #fff0f0;
   }
 
-  /* サインアップフォームのカスタマイズ */
+  /* Sign-up form styles */
   .amplify-tabs {
     border-bottom-color: #eaeaea;
   }
@@ -308,7 +308,7 @@
     border-bottom-color: #ff9900;
   }
 
-  /* モバイル向けのレスポンシブ調整 */
+  /* Responsive styles for mobile */
   @media (max-width: 600px) {
     .amplify-authenticator {
       width: 100%;
@@ -320,7 +320,7 @@
     }
   }
 
-  /* ダークモード対応 */
+  /* Dark mode */
   @media (prefers-color-scheme: dark) {
     .amplify-authenticator {
       --amplify-colors-background-primary: #121212;

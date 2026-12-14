@@ -1,19 +1,19 @@
 # ------------------------------------------------------------
-# 認証：Amazon Cognito ユーザープール
+# Authentication: Amazon Cognito user pool
 # ------------------------------------------------------------
 resource "aws_cognito_user_pool" "chatbot" {
   name = "${var.project_name}-user-pool"
 
-  # メールアドレスでサインインする
+  # Use email addresses for sign-in.
   username_attributes      = ["email"]
   auto_verified_attributes = ["email"]
 
-  # 利用者自身のサインアップは許可しない。
-  # ユーザーは、下の aws_cognito_user で allowed_emails のアドレスだけを作る。
+  # Disable self-registration.
+  # Create users via aws_cognito_user only for addresses in allowed_emails.
   admin_create_user_config {
     allow_admin_create_user_only = true
 
-    # 招待メール（仮パスワードの期限は既定の 7 日）
+    # Invitation email (temporary passwords expire after seven days by default)
     invite_message_template {
       email_subject = "simplechat: temporary password"
       email_message = "Your username is {username} and temporary password is {####}"
@@ -29,8 +29,8 @@ resource "aws_cognito_user_pool" "chatbot" {
     require_symbols   = false
   }
 
-  # メールアドレス（ユーザー名を兼ねる）を変えるときは、新しいアドレスの確認が済むまで
-  # 今のアドレスを使い続ける（確認していないアドレスでログインできないようにする）
+  # When the email address used as the sign-in name changes,
+  # keep the old address active until the new one is verified.
   user_attribute_update_settings {
     attributes_require_verification_before_update = ["email"]
   }
@@ -61,10 +61,10 @@ resource "aws_cognito_user_pool" "chatbot" {
   }
 }
 
-# ログインできるユーザー（terraform.tfvars の allowed_emails）
-# 作成すると、Cognito がそのアドレスに仮パスワードを書いた招待メールを送る。
-# 初めてログインするときに、画面で新しいパスワードを決める。
-# パスワードは Terraform に渡さない（渡すと state に平文で残るため）。
+# Users allowed to sign in (allowed_emails in terraform.tfvars)
+# Cognito sends the new user an invitation with a temporary password.
+# The user sets a new password at first sign-in.
+# Keep passwords out of Terraform because they would be stored in plaintext in state.
 resource "aws_cognito_user" "allowed" {
   count = length(var.allowed_emails)
 
@@ -82,23 +82,23 @@ resource "aws_cognito_user_pool_client" "chatbot" {
   name         = "${var.project_name}-client"
   user_pool_id = aws_cognito_user_pool.chatbot.id
 
-  generate_secret = false # ブラウザ（SPA）から使うためシークレットなし
+  generate_secret = false # Browser clients (SPAs) do not use a client secret.
 
-  # 画面（Amplify）は SRP という方式でログインする。
-  # パスワードをそのまま送る方式（USER_PASSWORD_AUTH）は使わないので許可しない。
-  # Cognito のログイン画面（Hosted UI）と OAuth も使わないので設定しない。
+  # The frontend signs in using Amplify and SRP.
+  # Leave direct password authentication (USER_PASSWORD_AUTH) disabled.
+  # The Cognito Hosted UI and OAuth are not used.
   explicit_auth_flows = [
     "ALLOW_USER_SRP_AUTH",
     "ALLOW_REFRESH_TOKEN_AUTH",
   ]
   supported_identity_providers = ["COGNITO"]
 
-  # ログインに失敗したとき、「そのユーザーがいない」とは答えない。
-  # （どのメールアドレスが登録されているかを、外から調べられないようにする）
+  # Do not reveal whether a user exists when sign-in fails.
+  # This keeps outsiders from checking which email addresses are registered.
   prevent_user_existence_errors = "ENABLED"
 
-  # email はユーザープールの必須の属性なので、書き込みの許可から外せない。
-  # 変更されたときの扱いは、ユーザープールの user_attribute_update_settings で決める
+  # Cognito requires the email attribute. Keep it in the writable attributes.
+  # user_attribute_update_settings controls changes to this attribute.
   read_attributes  = ["email", "email_verified", "name", "phone_number"]
   write_attributes = ["email", "name", "phone_number"]
 }

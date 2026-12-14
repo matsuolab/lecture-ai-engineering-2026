@@ -1,15 +1,15 @@
 # ------------------------------------------------------------
-# 画面ファイルのアップロード
-#   事前に frontend/ で `npm run build` を実行し、frontend/build を作っておく。
+# Upload frontend files.
+#   Run npm run build in frontend/ first to create frontend/build.
 # ------------------------------------------------------------
 locals {
   frontend_build_dir = "${path.module}/../frontend/build"
   index_html_path    = "${local.frontend_build_dir}/index.html"
 
-  # index.html と config.js は個別に扱うため、それ以外のビルド成果物を列挙する
+  # List all build files except index.html and config.js, which are handled separately.
   frontend_files = setsubtract(fileset(local.frontend_build_dir, "**"), ["index.html", "config.js"])
 
-  # 拡張子から Content-Type を決める
+  # Set Content-Type from the file extension.
   content_types = {
     html  = "text/html"
     js    = "application/javascript"
@@ -29,7 +29,7 @@ locals {
   }
 }
 
-# ビルド成果物（JS・CSS など）。ファイル名にハッシュが付くので通常どおりキャッシュさせる
+# Cache built JS and CSS normally because their filenames include hashes.
 resource "aws_s3_object" "frontend" {
   for_each = local.frontend_files
 
@@ -40,12 +40,12 @@ resource "aws_s3_object" "frontend" {
   content_type = lookup(local.content_types, lower(element(split(".", each.value), length(split(".", each.value)) - 1)), "application/octet-stream")
 }
 
-# index.html：config.js を読み込む <script> タグを差し込んでアップロードする
+# Insert a script tag to load config.js before uploading index.html.
 resource "aws_s3_object" "index_html" {
   bucket        = aws_s3_bucket.website.id
   key           = "index.html"
   content_type  = "text/html"
-  cache_control = "no-cache" # 再デプロイ後すぐに新しい画面が届くようにする
+  cache_control = "no-cache" # Serve the updated page immediately after redeployment.
 
   content = fileexists(local.index_html_path) ? replace(
     file(local.index_html_path),
@@ -61,7 +61,7 @@ resource "aws_s3_object" "index_html" {
   }
 }
 
-# config.js：API の URL や Cognito の ID を画面に渡す設定ファイル
+# config.js passes the API URL and Cognito IDs to the frontend.
 resource "aws_s3_object" "config_js" {
   bucket        = aws_s3_bucket.website.id
   key           = "config.js"

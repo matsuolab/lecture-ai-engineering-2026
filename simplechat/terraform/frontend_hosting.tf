@@ -1,16 +1,16 @@
 # ------------------------------------------------------------
-# 画面配信：S3（画面ファイルの保存）＋ CloudFront（CDN）
+# Frontend hosting: S3 stores files and CloudFront serves them.
 # ------------------------------------------------------------
 
-# 画面ファイル（HTML・JS・CSS）を置く S3 バケット
+# S3 bucket for frontend files (HTML, JS and CSS)
 resource "aws_s3_bucket" "website" {
   bucket_prefix = "${var.project_name}-web-"
 
-  # terraform destroy 時に、中のファイルごとバケットを削除する（演習用の設定）
+  # For this exercise, terraform destroy deletes the bucket and its contents.
   force_destroy = true
 }
 
-# バケットを直接公開しない（CloudFront 経由でのみ読ませる）
+# Keep the bucket private and allow reads only through CloudFront.
 resource "aws_s3_bucket_public_access_block" "website" {
   bucket = aws_s3_bucket.website.id
 
@@ -31,7 +31,7 @@ resource "aws_s3_bucket_cors_configuration" "website" {
   }
 }
 
-# CloudFront から S3 へ署名付きでアクセスするための設定（Origin Access Control）
+# Signed access from CloudFront to S3 (Origin Access Control)
 resource "aws_cloudfront_origin_access_control" "website" {
   name                              = "${var.project_name}-oac-${data.aws_caller_identity.current.account_id}"
   description                       = "OAC for ${var.project_name} website bucket"
@@ -40,13 +40,13 @@ resource "aws_cloudfront_origin_access_control" "website" {
   signing_protocol                  = "sigv4"
 }
 
-# AWS が用意しているキャッシュポリシー（静的ファイル向け）
+# AWS-managed cache policy for static files
 data "aws_cloudfront_cache_policy" "caching_optimized" {
   name = "Managed-CachingOptimized"
 }
 
-# AWS が用意しているセキュリティヘッダーのポリシー。
-# HTTPS の強制（HSTS）、ほかのサイトの枠内への表示の禁止（X-Frame-Options）などを付ける
+# Use the AWS-managed security headers policy.
+# It enforces HTTPS (HSTS) and restricts framing (X-Frame-Options), among other protections.
 data "aws_cloudfront_response_headers_policy" "security_headers" {
   name = "Managed-SecurityHeadersPolicy"
 }
@@ -75,7 +75,7 @@ resource "aws_cloudfront_distribution" "website" {
     response_headers_policy_id = data.aws_cloudfront_response_headers_policy.security_headers.id
   }
 
-  # SPA（シングルページアプリ）のため、存在しないパスは index.html を返す
+  # For the single-page app, serve index.html when a path has no file.
   custom_error_response {
     error_code         = 403
     response_code      = 200
@@ -99,7 +99,7 @@ resource "aws_cloudfront_distribution" "website" {
   }
 }
 
-# この CloudFront ディストリビューションからの読み取りだけを許可するバケットポリシー
+# Bucket policy allowing reads only from this CloudFront distribution
 data "aws_iam_policy_document" "website_bucket" {
   statement {
     sid       = "AllowCloudFrontServicePrincipalReadOnly"
