@@ -37,8 +37,8 @@ If Sync fork displays a conflict prompt (creating a pull request or "Discard com
 Create a branch from the course repository's starting code (the `lec04-start` tag).
 
 ```bash
-git fetch https://github.com/matsuolab/lecture-ai-engineering-2026.git tag lec04-start
-git switch -c lec04 lec04-start
+git fetch --no-tags https://github.com/matsuolab/lecture-ai-engineering-2026-en.git refs/tags/lec04-start
+git switch -c lec04 FETCH_HEAD
 ```
 
 ### Today's Evaluation Setup
