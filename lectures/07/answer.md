@@ -1,4 +1,4 @@
-# 第7回 解答
+
 
 ## 演習
 
@@ -11,26 +11,27 @@
 
 ```
 
-- STEP 4 の apply の最後の行：
-- STEP 4 の `cloudfront_distribution_id`：
-- STEP 5 のログイン前の API の結果（`curl` の 1 行目）：
-- STEP 5 の Lambda のログ（STEP 5 の手順 7 のコマンドで表示された行）：
+- STEP 4 の apply の最後の行：Apply complete! Resources: 36 added, 0 changed, 0 destroyed.
+- STEP 4 の `cloudfront_distribution_id`：E22AFGHQG5BFDY
+- STEP 5 のログイン前の API の結果（`curl` の 1 行目）：HTTP/2 401
+- STEP 5 の Lambda のログ（STEP 5 の手順 7 のコマンドで表示された行）：Bedrock response: （Amazon Nova Liteの応答内容。長文のため省略）
+REPORT RequestId: （省略） Duration: 2763.43 ms Billed Duration: 3023 ms Memory Size: 128 MB Max Memory Used: 90 MB Init Duration: 258.86 ms
 
-```text
-
-```
-
-- 気づき・疑問：
+- 気づき・疑問：ログイン後はチャットアプリからAIの回答を取得できた一方、ログイン前のAPIアクセスではHTTP 401が返り、認証によって利用者が制限されていることを確認した。また、LambdaのログからBedrockの応答内容やトークン数、実行時間を確認できた。実際の利用では、会話履歴によって入力トークン数が増えると考えられる。
 
 ## 宿題
 
 <!-- 基礎・実装・発展1・発展2の順に進め、できたところまで書いて提出します。 -->
 
-- どこまで進んだか：基礎 / 実装 / 発展1 / 発展2
-- やったこと：
+- どこまで進んだか：基礎
+- やったこと：Terraformを用いてAWS上にチャットアプリを構築した。Cognitoでログインし、チャット画面から質問を送信してAmazon BedrockのNova Liteによる回答を受け取れることを確認した。また、未ログイン状態でのAPIアクセスが拒否されること、Lambdaの実行ログがCloudWatch Logsに記録されることを確認した。
 - 基礎の記録（動作・公開範囲・構成・月額試算。実装・発展1・発展2 は下の欄に書きます）：
-- AI ツールを使った箇所と、自分で確かめた範囲：
-- 気づき・疑問：
+動作：ログイン後にチャット画面から質問を送信し、AIの回答が返ることを確認した。Lambdaのログでは、1回の質問に対して入力9トークン、出力90トークン、合計99トークン、実行時間約2.76秒を確認した。また、ログイン前のAPIアクセスではHTTP 401が返った。
+公開範囲：CloudFrontを通じてWeb画面にアクセスできる。Cognitoによる認証を導入し、許可されたメールアドレスのユーザーがログインして利用する構成とした。APIも認証が必要であり、未ログイン状態では利用できないことを確認した。
+構成：CloudFrontでWeb画面を配信し、S3にフロントエンドのファイルを保存する。Cognitoでユーザー認証を行い、API GatewayからLambdaを呼び出す。LambdaはAmazon BedrockのNova Liteを利用して回答を生成する。IAMで必要な権限を管理し、CloudWatch Logsで実行ログを記録する。
+月額試算：利用者100人、1人あたり1日10回、月20日利用すると仮定した。月間質問数は20,000回となる。1回あたり入力9トークン、出力90トークンとして計算すると、月間の入力トークン数は180,000、出力トークン数は1,800,000となる。us-east-1のAmazon Nova Liteのオンデマンド料金を入力100万トークンあたり0.06ドル、出力100万トークンあたり0.24ドルとして計算すると、Bedrockの推論料金は約0.44ドル／月となる。この金額にはLambda、API Gateway、CloudFront、S3などの料金は含まない。
+- AI ツールを使った箇所と、自分で確かめた範囲：ChatGPTを利用して、AWS CLIやTerraformのコマンド操作、エラーや実行結果の確認、AWSリソースの構成整理、月額料金の試算を行った。実際のAWS環境でコマンドを実行し、Terraformのapply結果、Webアプリへのログイン、チャットの応答、未ログイン状態でのAPIアクセス、CloudWatch Logsの内容を自分で確認した。
+- 気づき・疑問：Terraformを利用することで、複数のAWSサービスをコードでまとめて構築できることが分かった。また、認証、API、Lambda、生成AIモデルなど、複数のサービスが連携してチャットアプリが動作していることを理解できた。推論料金は比較的小さい一方、実際の運用では他のAWSサービスの料金も考慮する必要があると感じた。
 
 ### 実装 の記録
 
@@ -74,6 +75,6 @@
 <!-- 宿題まで書き終え、もう AWS を使わないと決めたときに片付けて、この欄を書いて push します。
      期限を過ぎても発展を続ける場合は「後で行う」を選んで予定の時期を書き、片付けたらこの欄を書き直して push します。 -->
 
-- 片付けの状況：済 / 後で行う（予定の時期：　　）
-- `terraform destroy` の最後の行：
-- state 用のバケットの削除（`delete-state-bucket.sh` の最後の行。バケット名に含まれるアカウント ID は伏せます）：
+- 片付けの状況：済
+- `terraform destroy` の最後の行：Destroy complete! Resources: 36 destroyed.
+- state 用のバケットの削除（`delete-state-bucket.sh` の最後の行。バケット名に含まれるアカウント ID は伏せます）：削除しました。
