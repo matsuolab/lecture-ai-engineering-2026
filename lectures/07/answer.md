@@ -4,19 +4,31 @@
 
 <!-- アカウント ID・メールアドレス・トークン・パスワード・画面の URL は書かないでください。`aws sts get-caller-identity` の `Arn` にはメールアドレスが含まれるので貼りません。plan は、problem.md の STEP 3 の手順 5 のコマンド（`terraform show -no-color day7.tfplan | sed ...`）の結果から貼ります。終わらなかった STEP は、空欄のままでかまいません。 -->
 
-- STEP 3 の plan の最後の行：
-- STEP 3 の plan のうち、`aws_lambda_function.chat` のブロック（`# aws_lambda_function.chat will be created` の行から、対応する `}` まで）：
+- STEP 3 の plan の最後の行：Plan: 36 to add, 0 to change, 0 to destroy. 
+- STEP 3 の plan のうち、`aws_lambda_function.chat` のブロック（`# aws_lambda_function.chat will be created` の行から、対応する `}` まで）：aws_lambda_function.chat: Refreshing state... [id=simplechat-chat]
 
 ```text
 
 ```
 
-- STEP 4 の apply の最後の行：
-- STEP 4 の `cloudfront_distribution_id`：
-- STEP 5 のログイン前の API の結果（`curl` の 1 行目）：
-- STEP 5 の Lambda のログ（STEP 5 の手順 7 のコマンドで表示された行）：
+- STEP 4 の apply の最後の行：Apply complete!: 36 added, 0 changed, 0 destroyed.
+- STEP 4 の `cloudfront_distribution_id`：EFIQOQIJDPFSQ
+- STEP 5 のログイン前の API の結果（`curl` の 1 行目）：HTTP/2 401 
+- STEP 5 の Lambda のログ（STEP 5 の手順 7 のコマンドで表示された行）terraform init 
 
-```text
+```
+2026-12-06T12:45:05.837000+00:00 2026/12/06/[$LATEST]921d716ed4964d8aa363ff01c23fc50a Using model: us.amazon.nova-lite-v1:0
+2026-12-06T12:45:09.169000+00:00 2026/12/06/[$LATEST]921d716ed4964d8aa363ff01c23fc50a Bedrock response: {"output": {"message": {"content": [{"text": "こんにちは！今日はどんなお手伝いをすることができますか？質問があれば、何でも聞いてくださいね。😊"}], "role": "assistant"}}, "stopReason": "end_turn", "usage": {"inputTokens": 2, "outputTokens": 25, "totalTokens": 27, "cacheReadInputTokenCount": 0, "cacheWriteInputTokenCount": 0}}
+2026-12-06T12:45:09.178000+00:00 2026/12/06/[$LATEST]921d716ed4964d8aa363ff01c23fc50a REPORT RequestId: 32989b91-1abe-4417-89bd-24ffb8732b4f        Duration: 5178.10 ms    Billed Duration: 5549 ms        Memory Size: 128 MB Max Memory Used: 92 MB  Init Duration: 369.99 ms
+2026-12-06T12:46:40.317000+00:00 2026/12/06/[$LATEST]921d716ed4964d8aa363ff01c23fc50a Using model: us.amazon.nova-lite-v1:0
+2026-12-06T12:46:41.993000+00:00 2026/12/06/[$LATEST]921d716ed4964d8aa363ff01c23fc50a Bedrock response: {"output": {"message": {"content": [{"text": "こんにちは！私は以下のことができるよ：\n\n1. **質問への回答**：さまざまなトピックに関する質問に答えることができます。\n2. **情報提供**：科学、技術、歴史、文化など多岐にわたる分野について情報を提供します。\n3. **学習支援**：勉強の質問や解説、参考文献の提案などを行えます。\n4. **創造的な助言**：物語のアイデア、詩や文章の作成、アイデア出しなど、創造的な活動を支援します。\n5. **翻訳**：英語や他の言語への翻訳を行えます。\n6. **プログラミングのサポート**：コーディングの質問やトラブルシューティングのアドバイスを提供します。\n7. **生活のヒント**：日常生活に関するアドバイスやヒントを提供します。\n\n他にも何かお手伝いできることがあれば、遠慮なく教えてください！😊"}], "role": "assistant"}}, "stopReason": "end_turn", "usage": {"inputTokens": 36, "outputTokens": 205, "totalTokens": 241, "cacheReadInputTokenCount": 0, "cacheWriteInputTokenCount": 0}}
+2026-12-06T12:46:41.997000+00:00 2026/12/06/[$LATEST]921d716ed4964d8aa363ff01c23fc50a REPORT RequestId: a56af8a3-4ea1-432d-809d-96d50a9ab2e5        Duration: 1700.05 ms    Billed Duration: 1701 ms        Memory Size: 128 MB Max Memory Used: 92 MB
+2026-12-06T12:46:55.704000+00:00 2026/12/06/[$LATEST]921d716ed4964d8aa363ff01c23fc50a Using model: us.amazon.nova-lite-v1:0
+2026-12-06T12:46:58.505000+00:00 2026/12/06/[$LATEST]921d716ed4964d8aa363ff01c23fc50a Bedrock response: {"output": {"message": {"content": [{"text": "アメリカ史は、アメリカ大陸の先住民族の時代から、ヨーロッパの植民地化、独立戦争、19世紀から20世紀にかけての成長と拡大、そして現代に至るまで、非常に豊かで複雑な歴史を持ちます。以下に、アメリカ史の主要な時代区分とその特徴を簡潔にまとめました。\n\n### 1. 先コロンブス期\n- **先住民の文化**：アメリカ大陸には、ヨーロッパ人が到着する何千年も前から様々な先住民の文化が栄えていました。インディアン、インカ、マヤなどの文明が栄え、独自の言語、宗教、社会構造を持っていました。\n\n### 2. 植民地時代 (1607-1776)\n- **初期の植民地**：1607年にジェームズタウンが設立され、イギリスの植民地が次々と設立されました。その後、フランス、スペイン、オランダも植民地化に乗り出します。\n- **経済と社会**：初期の植民地経済は主に農業に依存していました。奴隷制もこの時期に根付き、特に南部植民地で発展しました。\n- **宗教と自由**：ピルグリム・ファーザーズは宗教的自由を求めてアメリカに移住しました。その後、多くの宗教集団が独自の植民地を設立しました。\n\n### 3. 独立戦争と憲法制定 (1775-1789)\n- **アメリカ独立戦争**：1775年にボストン茶会事件が勃発し、アメリカ独立戦争が始まります。1783年にパリ条約が締結され、アメリカは独立を勝ち取りました。\n- **憲法制定**：1787年に憲法制定会議が開催され、アメリカ合衆国憲法が制定されました。連邦政府の枠組みが整えられました。\n\n### 4. 19世紀の成長と拡大\n- **西部開拓**：19世紀には西部開拓が進み、インディアンとの衝突やゴールドラッシュが起こりました。\n- **奴�"}], "role": "assistant"}}, "stopReason": "max_tokens", "usage": {"inputTokens": 248, "outputTokens": 512, "totalTokens": 760, "cacheReadInputTokenCount": 0, "cacheWriteInputTokenCount": 0}}
+2026-12-06T12:46:58.517000+00:00 2026/12/06/[$LATEST]921d716ed4964d8aa363ff01c23fc50a REPORT RequestId: ff484ed5-6f32-4f78-b852-921786ddd0e9        Duration: 2813.63 ms    Billed Duration: 2814 ms        Memory Size: 128 MB Max Memory Used: 92 MB
+2026-12-06T12:47:23.774000+00:00 2026/12/06/[$LATEST]921d716ed4964d8aa363ff01c23fc50a Using model: us.amazon.nova-lite-v1:0
+2026-12-06T12:47:26.510000+00:00 2026/12/06/[$LATEST]921d716ed4964d8aa363ff01c23fc50a Bedrock response: {"output": {"message": {"content": [{"text": "奴隷制はアメリカの歴史において複雑で痛みを伴う部分です。奴隷制の廃止とその後の黒人社会の変遷について、簡潔にまとめました。\n\n### 奴隷制の歴史\n\n1. **奴隷制の起源**：\n    - 奴隷制は、17世紀から19世紀初頭にかけてアメリカで広く行われました。特に南部諸州で、農業（特にタバコ、綿花、サトウキビ）に労働力として奴隷が利用されました。\n\n2. **奴隷制度の廃止運動**：\n    - 18世紀後半から、奴隷制度に反対する声が高まりました。1807年にイギリスで奴隷貿易が廃止され、その後アメリカでも奴隷貿易に反対する動きが強まりました。\n\n3. **南北戦争**：\n    - 1861年、南北戦争が勃発しました。北部諸州は奴隷制の廃止を目指し、南部諸州は奴隷制の維持を求めて戦いました。\n    - 1863年、エイブラハム・リンカーン大統領は解放宣言を発し、奴隷制度を廃止しました。\n\n4. **13修正条項**：\n    - 1865年、奴隷制度は正式に廃止され、アメリカ合衆国憲法の13修正条項が制定されました。この条項は、奴隷制や強制労働を禁止しました。\n\n### 解放後の課題\n\n1. **解放奴隷の生活**：\n    - 解放された奴隷たちは、経済的・社会的・法的な困難に直面しました。多くの解放奴隷は、まだ経済的に自立できず、貧困状態にありました。\n\n2. **ジム・クロウ法**：\n    - 19世紀後半から20世紀初頭にかけて、南部諸州でジム・クロウ法が制定され、人種差別が法制化されました。黒人は公共施設や教育、選挙"}], "role": "assistant"}}, "stopReason": "max_tokens", "usage": {"inputTokens": 774, "outputTokens": 512, "totalTokens": 1286, "cacheReadInputTokenCount": 0, "cacheWriteInputTokenCount": 0}}
+2026-12-06T12:47:26.512000+00:00 2026/12/06/[$LATEST]921d716ed4964d8aa363ff01c23fc50a REPORT RequestId: 6e35ff9a-f022-4b20-a680-0eadda3ea180        Duration: 2738.78 ms    Billed Duration: 2739 ms        Memory Size: 128 MB Max Memory Used: 92 MB
 
 ```
 
@@ -29,17 +41,52 @@
 - どこまで進んだか：基礎 / 実装 / 発展1 / 発展2
 - やったこと：
 - 基礎の記録（動作・公開範囲・構成・月額試算。実装・発展1・発展2 は下の欄に書きます）：
-- AI ツールを使った箇所と、自分で確かめた範囲：
+- AI ツールを使った箇所と、自分で確かめた範囲：それぞれのモデルの会話履歴や、トークンの使用量などの記録の出力を、そのままAIに貼り付けて、違いをわかりやすく整理するのに使った。
 - 気づき・疑問：
+入力する質問の文章の長さでまず入力トークンの差が大きいことがわかった。また、モデルの違い、liteとmicroでは、回答の質や長さにも違いが見られた。microでは質問にかかわらず、憶測で答え、liteでは質問の具体性によって回答が変わった。また、liteは具体例を挙げ長い回答をしようとした結果から、次出力上限に達してしまったものの、microは上限に達することなく回答することができた。
+また、出力トークン数の違いからコストの大きな違いも見られた。
+
 
 ### 実装 の記録
 
 <!-- 実装まで進んだら書きます。 -->
 
 - 変更したところと理由：
-- plan の差分（最後の行と、変わるリソース）：
+- plan の差分（最後の行と、変わるリソース）：Plan: 0 to add, 1 to change, 0 to destroy.
+
+Changes to Outputs:
+  ~ model_id                   = "us.amazon.nova-lite-v1:0" -> "us.amazon.nova-micro-v1:0"
 - 変更の前後の結果（同じ質問での違い）：
 - 戻し方と、戻した結果：
+
+## モデル切り替え前後の比較
+
+変更前は Nova Lite（`us.amazon.nova-lite-v1:0`）、変更後は Nova Micro（`us.amazon.nova-micro-v1:0`）を使用した。実際に呼び出したモデルはログの `Using model` で確認した。両方の欄に掲載されていた同一の `RequestId` は1件として数えた。
+
+### 回答内容の違い
+
+| 質問の形式 | 変更前・Nova Lite | 変更後・Nova Micro |
+|---|---|---|
+| 短いモデル名 | スマートフォンやウェアラブルなどの物理デバイスとして解釈し、バッテリー寿命やカメラ性能の違いを推測した。 | 一般的な製品名として解釈し、機能・サイズ・価格帯の違いを推測した。製品を特定する情報が必要だと説明した。 |
+| モデルID付き | AWSのAIモデルとして解釈したが、CPUコア数や機械学習モデルの学習用途について、根拠を示さずに説明した。 | AIモデルとして解釈し、Microは基本的な処理向け、Liteはより複雑な処理向けと名称から推測した。正確な仕様は公式資料で確認するよう案内した。 |
+
+短いモデル名では、両モデルともAmazon Bedrockのモデルとして認識できなかった。モデルID付きでは両方ともAIモデルとして扱ったが、実際の仕様に基づく比較には至らなかった。今回の回答では、Liteは具体例を多く挙げ、Microは推測であることを明示していた。
+
+### 実行結果
+
+| 質問の形式 | 変更前・Nova Lite | 変更後・Nova Micro |
+|---|---|---|
+| 短いモデル名　nova-micro nova-lite | 入力13／出力512トークン、7.83秒、上限で終了 | 入力14／出力368トークン、6.63秒、通常終了 |
+| モデルID付き us.amazon.nova-lite-v1:0, us.amazon.nova-micro-v1:0| 入力564／出力512トークン、2.74秒、上限で終了 | 入力418／出力452トークン、1.86秒、通常終了 |
+
+実行時間はLambdaの `Duration`。Liteは2件とも512トークンの出力上限に達し、回答が途中で切れた。Microは2件とも通常終了した。
+
+
+
+- 戻し方（実際に戻した場合はその結果）：
+terraform.tfvarsのmodel idのところを、microからliteの方にもどし、変更時と同様にplan→applyを行った。正しく変更された。
+体感では、戻す時のほうがplanとapplyの実行が早く感じた。
+
 
 ### 発展1 の記録
 
