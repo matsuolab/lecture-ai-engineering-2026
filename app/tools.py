@@ -5,6 +5,7 @@
 """
 
 import json
+import random
 from functools import cache
 from pathlib import Path
 
@@ -81,6 +82,24 @@ def get_lecture_summary(lecture: int) -> str:
     return path.read_text(encoding="utf-8")
 
 
+def make_quiz(lecture: int) -> str:
+    """指定した回（1始まりの整数）の用語を用語集から1つ選び、確認問題とその答えを返す。
+
+    「第2回の確認問題を出して」「Lecture 2 の復習問題を1問」のように、
+    確認問題・復習問題・クイズを求められたときに使う。
+    返り値は {"question": ..., "answer": ...} の JSON 文字列。
+    """
+    terms = [e for e in load_glossary() if e["lecture"] == lecture]
+    if not terms:
+        available = sorted({e["lecture"] for e in load_glossary()})
+        return f"第{lecture}回の用語は用語集にありません。用語がある回: {', '.join(map(str, available))}"
+    entry = random.choice(terms)
+    return json.dumps(
+        {"question": f"「{entry['term']}」の意味は？", "answer": entry["definition"]},
+        ensure_ascii=False,
+    )
+
+
 def search_materials(query: str) -> str:
     """第1〜3回の本講義資料を検索し、関連ページの本文・タイトル・ページ番号を返す。
 
@@ -126,3 +145,34 @@ def search_graph(query: str) -> str:
         return json.dumps({"error": str(e)}, ensure_ascii=False)
     except APIError as e:
         return json.dumps({"error": api_error_message(e.code)}, ensure_ascii=False)
+
+
+# 第5回 宿題（発展）: --hybrid で使う2つのツール
+def search_hybrid(query: str) -> str:
+    """第1〜3回の本講義資料を検索する。入口の上位3ページは全文、関連する候補ページは1行要約で返す。
+
+    queryに調べたい内容を指定する。
+    seeds: 質問に最も近いページ（全文・引用情報つき）。
+    candidates: 入口から前後ページ・共通用語でたどれるページを、質問に近い順に並べたもの。
+    candidates は要約だけなので、根拠に使うなら read_page で全文を読む。
+    """
+    import sqlite3
+    from google.genai.errors import APIError
+    from app.retrieval import search_hybrid as search
+
+    try:
+        return json.dumps(search(query), ensure_ascii=False)
+    except (ValueError, OSError, sqlite3.Error) as e:
+        return json.dumps({"error": str(e)}, ensure_ascii=False)
+    except APIError as e:
+        return json.dumps({"error": api_error_message(e.code)}, ensure_ascii=False)
+
+
+def read_page(page_id: str) -> str:
+    """ページID（例: lec03-main-p040）を指定し、そのページの全文と引用情報を返す。"""
+    from app.retrieval import read_page as read
+
+    try:
+        return json.dumps(read(page_id), ensure_ascii=False)
+    except (ValueError, OSError) as e:
+        return json.dumps({"error": str(e)}, ensure_ascii=False)
