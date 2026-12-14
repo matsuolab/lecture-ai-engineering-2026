@@ -12,6 +12,7 @@ from pathlib import Path
 from app.config import api_error_message
 
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
+LEARNING_LOG_DIR = Path(__file__).resolve().parent.parent / "learning_log"
 MAX_RESULTS = 3
 
 
@@ -143,3 +144,47 @@ def make_quiz(lecture: int) -> str:
         {"question": f"{term['term']}の意味は？", "answer": term["definition"]},
         ensure_ascii=False,
     )
+        return path.read_text(encoding="utf-8")
+
+def make_quiz(lecture: int) -> str:
+    """用語からを選び、確認問題と答えを返す。
+    復習用の問題を求められたときに使う。
+    """
+        # 1. load_glossary() から lecture が一致する用語を集める
+    candidates = [term for term in load_glossary() if term["lecture"] == lecture]
+    if not candidates:
+        return f"第{lecture}回の用語が見つかりません。"
+
+        # 2. 1つ選ぶ（random.choice）
+    selected = random.choice(candidates)
+
+        # 3. 問題と答えを文字列で返す
+    return json.dumps(
+        {
+            "question": f"「{selected['term']}」とは何ですか？",
+            "answer": selected["definition"],
+        },
+        ensure_ascii=False,
+    )
+
+def save_learning_log(log: dict[str, str]) -> str:
+    """利用者が承認した学習ログを learning_log/ に追記する。
+
+    学習の進捗や、学習中に出てきた質問・回答などを記録するために使う。
+    log には記録したい項目と文字列の値を指定する。
+    """
+    LEARNING_LOG_DIR.mkdir(parents=True, exist_ok=True)
+    log_path = LEARNING_LOG_DIR / "logs.json"
+    if log_path.exists():
+        existing_logs = json.loads(log_path.read_text(encoding="utf-8"))
+        if not isinstance(existing_logs, list):
+            raise ValueError(f"{log_path} must contain a JSON array")
+    else:
+        existing_logs = []
+
+    existing_logs.append(log)
+    log_path.write_text(
+        json.dumps(existing_logs, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
+    return "学習ログを learning_log/logs.json に保存しました。"

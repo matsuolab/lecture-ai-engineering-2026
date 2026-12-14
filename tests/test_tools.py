@@ -60,6 +60,29 @@ def test_make_quiz_selects_a_term_from_the_requested_lecture(monkeypatch):
 
 def test_make_quiz_reports_when_lecture_has_no_terms():
     assert "第99回" in tools.make_quiz(99)
+    monkeypatch.setattr(tools.random, "choice", lambda terms: terms[0])
+
+    quiz = json.loads(tools.make_quiz(1))
+
+    assert quiz["question"] == "「AIエンジニアリング」とは何ですか？"
+    assert quiz["answer"] == tools.load_glossary()[0]["definition"]
+
+
+def test_make_quiz_reports_when_lecture_has_no_terms():
+    assert "用語が見つかりません" in tools.make_quiz(99)
+
+
+def test_save_learning_log_appends_records_to_learning_log_directory(tmp_path, monkeypatch):
+    monkeypatch.setattr(tools, "LEARNING_LOG_DIR", tmp_path / "learning_log")
+
+    tools.save_learning_log({"topic": "LoRA", "note": "復習した"})
+    tools.save_learning_log({"topic": "RAG", "note": "用語を確認した"})
+
+    saved_logs = json.loads((tmp_path / "learning_log" / "logs.json").read_text(encoding="utf-8"))
+    assert saved_logs == [
+        {"topic": "LoRA", "note": "復習した"},
+        {"topic": "RAG", "note": "用語を確認した"},
+    ]
 
 
 def test_default_question_of_lecture1_is_answerable_from_glossary():
