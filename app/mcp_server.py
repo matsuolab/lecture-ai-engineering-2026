@@ -13,6 +13,8 @@
 """
 
 import argparse
+import json
+import random
 
 from mcp.server.mcpserver import MCPServer
 
@@ -26,8 +28,26 @@ server = MCPServer(
 
 # 第3回と同じ関数を、そのまま MCP のツールとして公開する。docstring と型ヒントが説明文になる
 server.tool()(tools.search_glossary)
+server.tool()(tools.get_lecture_summary)
 
-# TODO(宿題・基礎): get_lecture_summary も公開しよう
+
+@server.tool()
+def make_quiz(lecture: int) -> str:
+    """指定した回の用語から確認問題を1問作り、問題と答えを返す。
+
+    「第2回の確認問題を出して」など、講義回を指定してクイズを求められたときに使う。
+    """
+    terms = [term for term in tools.load_glossary() if term["lecture"] == lecture]
+    if not terms:
+        available = sorted({term["lecture"] for term in tools.load_glossary()})
+        lectures = "、".join(f"第{number}回" for number in available)
+        return f"第{lecture}回の用語はありません。利用できる回: {lectures}"
+
+    term = random.choice(terms)
+    return json.dumps(
+        {"question": f"「{term['term']}」の意味は？", "answer": term["definition"]},
+        ensure_ascii=False,
+    )
 
 
 def main() -> None:
