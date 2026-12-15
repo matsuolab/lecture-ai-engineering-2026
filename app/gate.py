@@ -34,7 +34,14 @@ EXPERIMENT = "lec08-gate"
 
 # 回答の中の出典「第N回・PDF p.N」。N（回）を取り出す
 CITATION = re.compile(r"第\s*(\d+)\s*回\s*[・･、,]?\s*PDF\s*p\.?\s*\d+")
-CHECK_NAMES = {"citation": "出典", "searched": "検索", "no_search_error": "検索エラーなし", "expected_lecture": "根拠の回"}
+PAGE_CITATION = re.compile(r"第\s*(\d+)\s*回\s*[・･、,]?\s*PDF\s*p\.?\s*(\d+)")
+CHECK_NAMES = {
+    "citation": "出典",
+    "cited_pages_retrieved": "出典ページ",
+    "searched": "検索",
+    "no_search_error": "検索エラーなし",
+    "expected_lecture": "根拠の回",
+}
 
 # 答えを決めるもの（モデル・指示・参照データ・行動・物差し）と、run に記録する項目の対応
 CATEGORIES = {
@@ -157,9 +164,19 @@ def check_answer(answer: str, called: list[str], search_errors: list[str], expec
     retrieved は、検索で取得したページの (回, ページ) の集まり。例: {(2, 51), (2, 52)}
     """
     cited = {int(n) for n in CITATION.findall(answer)}
-    # TODO(第8回 宿題・実装): 回答に書いたページが retrieved に含まれるかを確かめるルールを足そう
+    cited_pages = {(int(lecture), int(page)) for lecture, page in PAGE_CITATION.findall(answer)}
+    matches = list(PAGE_CITATION.finditer(answer))
+    for i, match in enumerate(matches):
+        lecture = int(match.group(1))
+        boundary = matches[i + 1].start() if i + 1 < len(matches) else len(answer)
+        tail = answer[match.end():boundary]
+        cited_pages.update(
+            (lecture, int(page))
+            for page in re.findall(r"(?:,|、)\s*p\.?\s*(\d+)", tail)
+        )
     return {
         "citation": bool(cited),
+        "cited_pages_retrieved": all(page in retrieved for page in cited_pages),
         "searched": "search_materials" in called,
         "no_search_error": not search_errors,
         "expected_lecture": expect_lecture in cited,
@@ -184,7 +201,11 @@ def run_case(agent, case: dict, model) -> dict:
                 payload = {}
             if payload.get("error"):
                 search_errors.append(payload["error"])
-            retrieved |= {(hit["lecture"], hit["page"]) for hit in payload.get("results", [])}
+            retrieved |= {
+                (hit["lecture"], hit["page"])
+                for hit in payload.get("results", [])
+                if hit.get("context") in (None, "match")
+            }
     answer = str(result.output)
     checks = check_answer(answer, called, search_errors, case["expect_lecture"], retrieved)
     usage = result.usage
