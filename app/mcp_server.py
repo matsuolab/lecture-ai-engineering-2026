@@ -27,6 +27,15 @@ server = MCPServer(
 # 第3回と同じ関数を、そのまま MCP のツールとして公開する。docstring と型ヒントが説明文になる
 server.tool()(tools.search_glossary)
 
+def make_quiz(lecture_number: int) -> str:
+    if lecture_number < 1 or lecture_number > 6:
+        return f"第{lecture_number}回は存在しません。1回から6回の範囲で指定してください。"
+
+    return f"第{lecture_number}回のクイズです。"
+
+server.tool()(make_quiz)
+
+
 # TODO(宿題・基礎): get_lecture_summary も公開しよう
 
 
