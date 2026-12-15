@@ -49,11 +49,18 @@ function ChatInterface({ signOut, user }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const messagesEndRef = useRef(null);
+  const abortControllerRef = useRef(null);
 
   // メッセージが追加されたら自動スクロール
   useEffect(() => {
     scrollToBottom();
   }, [messages]);
+
+  useEffect(() => {
+    return () => {
+      abortControllerRef.current?.abort();
+    };
+  }, []);
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -69,6 +76,8 @@ function ChatInterface({ signOut, user }) {
     setMessages(prev => [...prev, { role: 'user', content: userMessage }]);
     setLoading(true);
     setError(null);
+    const abortController = new AbortController();
+    abortControllerRef.current = abortController;
 
     try {
       // 認証トークンを取得
@@ -85,7 +94,8 @@ function ChatInterface({ signOut, user }) {
         headers: {
           'Authorization': idToken,
           'Content-Type': 'application/json'
-        }
+        },
+        signal: abortController.signal
       });
 
       if (response.data.success) {
@@ -94,15 +104,25 @@ function ChatInterface({ signOut, user }) {
         setError('応答の取得に失敗しました');
       }
     } catch (err) {
-      console.error("API Error:", err);
-      setError(`エラーが発生しました: ${err.message}`);
+      if (!axios.isCancel(err) && err.code !== 'ERR_CANCELED') {
+        console.error("API Error:", err);
+        setError(`エラーが発生しました: ${err.message}`);
+      }
     } finally {
-      setLoading(false);
+      if (abortControllerRef.current === abortController) {
+        abortControllerRef.current = null;
+        setLoading(false);
+      }
     }
+  };
+
+  const stopGeneration = () => {
+    abortControllerRef.current?.abort();
   };
 
   // 会話をクリア
   const clearConversation = () => {
+    abortControllerRef.current?.abort();
     setMessages([]);
   };
 
@@ -171,9 +191,15 @@ function ChatInterface({ signOut, user }) {
               }
             }}
           />
-          <button type="submit" disabled={loading || !input.trim()}>
-            送信
-          </button>
+          {loading ? (
+            <button type="button" className="stop-button" onClick={stopGeneration}>
+              回答を停止
+            </button>
+          ) : (
+            <button type="submit" disabled={!input.trim()}>
+              送信
+            </button>
+          )}
         </form>
       </main>
       
