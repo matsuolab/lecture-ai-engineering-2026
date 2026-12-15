@@ -35,7 +35,7 @@ EXPERIMENT = "lec08-gate"
 # 回答の中の出典「第N回・PDF p.N」。N（回）を取り出す
 CITATION = re.compile(r"第\s*(\d+)\s*回\s*[・･、,]?\s*PDF\s*p\.?\s*\d+")
 CHECK_NAMES = {"citation": "出典", "searched": "検索", "no_search_error": "検索エラーなし", "expected_lecture": "根拠の回"}
-
+CHECK_NAMES["cited_pages"] = "引用ページ"
 # 答えを決めるもの（モデル・指示・参照データ・行動・物差し）と、run に記録する項目の対応
 CATEGORIES = {
     "モデル": ["model"],
@@ -157,12 +157,21 @@ def check_answer(answer: str, called: list[str], search_errors: list[str], expec
     retrieved は、検索で取得したページの (回, ページ) の集まり。例: {(2, 51), (2, 52)}
     """
     cited = {int(n) for n in CITATION.findall(answer)}
-    # TODO(第8回 宿題・実装): 回答に書いたページが retrieved に含まれるかを確かめるルールを足そう
+    cited_pages = set()
+    for match in re.finditer(
+        r"第\s*(\d+)\s*回\s*[・･、,]?\s*PDF\s*"
+        r"(p\.?\s*\d+(?:\s*[,、，]\s*p\.?\s*\d+)*)",
+        answer,
+    ):
+        lecture = int(match.group(1))
+        for page in re.findall(r"\d+", match.group(2)):
+            cited_pages.add((lecture, int(page)))
     return {
         "citation": bool(cited),
         "searched": "search_materials" in called,
         "no_search_error": not search_errors,
         "expected_lecture": expect_lecture in cited,
+        "cited_pages": bool(cited_pages) and cited_pages.issubset(retrieved),
     }
 
 
