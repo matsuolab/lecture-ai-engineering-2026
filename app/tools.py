@@ -126,3 +126,16 @@ def search_graph(query: str) -> str:
         return json.dumps({"error": str(e)}, ensure_ascii=False)
     except APIError as e:
         return json.dumps({"error": api_error_message(e.code)}, ensure_ascii=False)
+
+
+def make_quiz(lecture: int) -> str:
+    """指定された回の講義内容に関する確認クイズを作成する。
+
+    Args:
+        lecture: 講義の回数（1〜13の整数）
+    """
+    if lecture < 1 or lecture > 13:
+        return f"エラー: 第{lecture}回は存在しません。1から13までの回数を指定してください。"
+    
+    # 正常な場合の処理
+    return f"【第{lecture}回の確認クイズ】\n1. この回で学んだ主要な概念は何ですか？\n2. 演習で使ったツールは何ですか？"
