@@ -26,20 +26,31 @@
 
 <!-- 基礎・実装・発展1・発展2の順に進め、できたところまで書いて提出します。 -->
 
-- どこまで進んだか：基礎 / 実装 / 発展1 / 発展2
-- やったこと：
+- どこまで進んだか：実装
+- やったこと：Nova LiteからNova Microへモデルを変更し、Terraformで再デプロイ。同じ質問 hello を送信して応答を比較した。
 - 基礎の記録（動作・公開範囲・構成・月額試算。実装・発展1・発展2 は下の欄に書きます）：
-- AI ツールを使った箇所と、自分で確かめた範囲：
-- 気づき・疑問：
+- 動作：CloudWatch LogsでNova Liteの実行ログを確認。3回分の記録は、入力4・出力53トークン（合計57、実行時間3588.60ms）、入力63・出力30トークン（合計93、593.99ms）、
+  入力98・出力35トークン（合計133、476.93ms）。いずれもモデルは us.amazon.nova-lite-v1:0。
+- 公開範囲：CloudFrontで画面を公開し、Cognitoで認証する構成。allowed_emails に登録された利用者を対象とし、未認証の利用者はAPIを利用できない構成。新規利用者の登録は管理者側 
+   で行う。
+- 構成：CloudFront（画面配信）、S3（フロントエンドの格納）、Cognito（利用者認証）、API Gateway（API受付）、Lambda（アプリケーション処理）、Amazon Bedrock（生成AI推論）、CloudWatch Logs（実行ログ）、S3（Terraform stateの保存）。
+- 月額試算：実測3回の平均値（入力55トークン、出力約39.3トークン）を月1,000回利用すると仮定。Nova Liteの推論料金を入力100万トークンあたり0.06 USD、出力100万トークンあたり0.24 USDとして計算すると、月約0.013 USD（約2円、1 USD＝150円換算）。AWSの他サービスの料金は含まない。
+
+- AI ツールを使った箇所と、自分で確かめた範囲：ChatGPTを手順確認とTerraformの差分の読み取りに使用した。Terraformの適用結果と、CloudFront経由で送信した質問に対するモデルの応答は自分で確認した。
+- 気づき・疑問：Terraformのplanで、モデル変更に伴いLambdaの環境変数だけが更新され、他のリソースには変更がないことを確認できた。Nova Microの応答はNova Liteより長かったが、hello だけではモデルの性能差までは判断できない。
 
 ### 実装 の記録
 
 <!-- 実装まで進んだら書きます。 -->
 
-- 変更したところと理由：
-- plan の差分（最後の行と、変わるリソース）：
-- 変更の前後の結果（同じ質問での違い）：
-- 戻し方と、戻した結果：
+- 変更したところと理由：terraform.tfvars の model_id を us.amazon.nova-lite-v1:0 から us.amazon.nova-micro-v1:0 に変更した。Lambdaで使用する生成AIモデルを変更するため。
+- plan の差分：Plan: 0 to add, 1 to change, 0 to destroy. aws_lambda_function.chat の MODEL_ID が us.amazon.nova-lite-v1:0 から us.amazon.nova-micro-v1:0 に変更。
+- 変更の前後の結果（同じ質問での違い）：変更前（Nova Lite）：hello に対して、Hello! How can I assist you today? と回答した。
+- 変更後（Nova Micro）：hello に対して、Hello! How can I assist you today? If you have any questions or need information on a particular topic, feel free to let  
+       me know. Whether it's about science, technology, history, or anything else, I'm here to help. と回答した。
+- 比較：どちらも自然な挨拶を返した。今回の確認では、Nova Microの回答の方が長かった。
+- 戻し方と、戻した結果：terraform.tfvars の model_id を us.amazon.nova-micro-v1:0 から us.amazon.nova-lite-v1:0 に戻し、terraform plan と terraform apply を実行して
+  元のモデルに復旧する。復旧結果：未実施。AWS SSOの認証エラーにより、元のモデルへの復旧は保留中。
 
 ### 発展1 の記録
 
@@ -74,6 +85,6 @@
 <!-- 宿題まで書き終え、もう AWS を使わないと決めたときに片付けて、この欄を書いて push します。
      期限を過ぎても発展を続ける場合は「後で行う」を選んで予定の時期を書き、片付けたらこの欄を書き直して push します。 -->
 
-- 片付けの状況：済 / 後で行う（予定の時期：　　）
-- `terraform destroy` の最後の行：
-- state 用のバケットの削除（`delete-state-bucket.sh` の最後の行。バケット名に含まれるアカウント ID は伏せます）：
+- 片付けの状況：実施状況：未実施。CloudFront、S3、Cognito、API Gateway、Lambda等のAWSリソースは残っている
+- `terraform destroy` の最後の行：未実施（terraform destroy は実行していない）
+- state 用のバケットの削除（`delete-state-bucket.sh` の最後の行。バケット名に含まれるアカウント ID は伏せます）：未実施（delete-state-bucket.sh は実行していない）。
