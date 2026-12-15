@@ -5,6 +5,7 @@
     "citation": "出典：回答に「第N回・PDF p.N」がある",
     "searched": "検索：search_materials を呼んだ",
     "no_search_error": "検索エラーなし：search_materials が error を返していない",
-    "expected_lecture": "根拠の回：出典に、質問が対象とする回が含まれる"
+    "expected_lecture": "根拠の回：出典に、質問が対象とする回が含まれる",
+    "cited_pages_retrieved": "出典のページ：回答に書いたすべてのページが検索結果に含まれる"
   }
 }
