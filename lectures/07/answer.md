@@ -5,6 +5,8 @@
 <!-- アカウント ID・メールアドレス・トークン・パスワード・画面の URL は書かないでください。`aws sts get-caller-identity` の `Arn` にはメールアドレスが含まれるので貼りません。plan は、problem.md の STEP 3 の手順 5 のコマンド（`terraform show -no-color day7.tfplan | sed ...`）の結果から貼ります。終わらなかった STEP は、空欄のままでかまいません。 -->
 
 - STEP 3 の plan の最後の行：
+Plan: 36 to add, 0 to change, 0 to destroy.
+
 - STEP 3 の plan のうち、`aws_lambda_function.chat` のブロック（`# aws_lambda_function.chat will be created` の行から、対応する `}` まで）：
 
 ```text
@@ -12,25 +14,64 @@
 ```
 
 - STEP 4 の apply の最後の行：
+Apply complete! Resources: 36 added, 0 changed, 0 destroyed.
+
 - STEP 4 の `cloudfront_distribution_id`：
+ E313XSNY695PWL
+
 - STEP 5 のログイン前の API の結果（`curl` の 1 行目）：
+ HTTP/2 401
+
 - STEP 5 の Lambda のログ（STEP 5 の手順 7 のコマンドで表示された行）：
-
-```text
-
-```
+2026-12-04T12:15:54.440000+00:00 2026/12/04/[$LATEST]2412577828784a2b97b729df5f2f4647 Using model: us.amazon.nova-lite-v1:0
+2026-12-04T12:15:56.276000+00:00 2026/12/04/[$LATEST]2412577828784a2b97b729df5f2f4647 Bedrock response: {"output": {"message": {"content": [{"text": "日本の首都は東京です。東京は、日本の政治、経済、文化の中心地であり、内閣府が所在する行政府の所在地です。東京は1943年に市制が施行されて以来、大都市として発展してきました。東京は23の特別区に分かれており、その中心には歴史的かつ政治的に重要な千代田区があります。千代田区には、国会議事堂や皇居など、重要な政府機関や施設があります。このため、東京は事実上の首都として広く認識されており、国際的な舞台でも日本の首都として扱われています。"}], "role": "assistant"}}, "stopReason": "end_turn", "usage": {"inputTokens": 7, "outputTokens": 139, "totalTokens": 146, "cacheReadInputTokenCount": 0, "cacheWriteInputTokenCount": 0}}
+2026-12-04T12:15:56.279000+00:00 2026/12/04/[$LATEST]2412577828784a2b97b729df5f2f4647 REPORT RequestId: be4cc329-2e54-4cee-81e6-c7c8df8fe08a     Duration: 1850.43 ms    Billed Duration: 1851 ms Memory Size: 128 MB     Max Memory Used: 90 MB
 
 - 気づき・疑問：
+・ログインしていない状態ではAPIを利用できず、401エラーが返ってくる。
+・ログを見ると、AIモデルやトークン数、処理時間なども確認できる。
+・質問によって回答の長さや処理時間が変わるのか？
+
 
 ## 宿題
 
 <!-- 基礎・実装・発展1・発展2の順に進め、できたところまで書いて提出します。 -->
 
-- どこまで進んだか：基礎 / 実装 / 発展1 / 発展2
+- どこまで進んだか：基礎 
+
 - やったこと：
-- 基礎の記録（動作・公開範囲・構成・月額試算。実装・発展1・発展2 は下の欄に書きます）：
+・Terraformを使ってAWSにアプリをデプロイした。
+・CloudFrontのURLから画面を開き、CognitoでログインしてAIに質問し、回答が返ってくることを確認した。
+
+- 基礎の記録（動作・公開範囲・構成・月額試算。）：
+【動作】
+・2026年12月4日に実施。
+・使用モデルは us.amazon.nova-lite-v1:0。
+・2回目の質問では入力トークン数7、出力トークン数139、実行時間は約1.85秒だった。
+
+【公開範囲】
+・CloudFrontのURLからアプリの画面を開くことができる。
+・チャットの利用にはCognitoでのログインが必要で、ログインせずにAPIへアクセスすると401エラーが返ってきた。
+
+【構成】
+・S3に画面を保存し、CloudFrontで公開。
+・Cognitoでログイン認証を行い、API Gatewayが質問を受け付ける。
+・LambdaがAmazon BedrockのNova Liteに質問を送り、回答を取得する。
+・CloudWatch Logsに実行状況を記録し、IAMで必要なアクセス権限を設定している。
+
+【月額試算】
+・利用者100人が1日10回、月20日利用すると仮定し、月間質問数を20,000回とした。
+・STEP 5のログ2回分から、1回あたりの平均入力トークン数を15.5、出力トークン数を325.5として計算した。
+・AIの推論料金は約1.58ドル／月となった。
+　LambdaやAPI Gatewayなどの料金は含んでいない。
+
 - AI ツールを使った箇所と、自分で確かめた範囲：
+・AIツールを使って、コマンドの意味やエラーの確認、ログの読み取り、月額料金の計算方法を調べた。
+・AWSへのデプロイ、ログイン、AIへの質問、APIの認証確認、CloudWatch Logsの表示は自分で実行して確かめた。
+
 - 気づき・疑問：
+・利用する人数や質問回数によって料金が変わることが分かった。
+・実際に多くの人が使う場合、どのくらい費用が掛かるのか？
 
 ### 実装 の記録
 
