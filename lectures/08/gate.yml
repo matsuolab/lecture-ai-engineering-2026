@@ -1,0 +1,38 @@
+# 第8回 宿題（発展）：PR を出すたびに、品質ゲートを自動で走らせる
+# このファイルの中身を、自分の fork に .github/workflows/gate.yml として作ります。
+# 手順は lectures/08/problem.md の「発展の進め方」にあります。
+name: 品質ゲート
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      # Actions の secret に登録した API キー。登録していなければ空になり、段階1は走らせない
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      PYDANTIC_AI_NO_BANNER: "1"
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: uv を入れて、依存パッケージをそろえる
+        run: |
+          pipx install uv
+          uv sync --frozen
+
+      - name: 段階0（テスト。API キーは使わない）
+        run: uv run python -m app.gate --stage 0 --no-record
+
+      - name: 段階1（退行ケース。API キーを使う）
+        if: env.GEMINI_API_KEY != ''
+        run: uv run python -m app.gate --no-record
+
+      - name: API キーが未登録のときの知らせ
+        if: env.GEMINI_API_KEY == ''
+        run: echo "::warning::GEMINI_API_KEY が Actions の secret に登録されていないので、段階1は走らせていません"
