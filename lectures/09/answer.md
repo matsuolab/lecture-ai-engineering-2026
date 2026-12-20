@@ -30,7 +30,7 @@
 
 <!-- 実装・発展で書きます。基礎でも、演習の STEP 3 を行ったときは書いてかまいません。 -->
 
-- 変えた 1 か所：システムプロンプトを変更し、回答の正確性が改善するか確認した。
+- 変えた 1 か所：182行目に"Even when the materials support most of the answer, label any step, command, or recommendation that does not appear in the retrieved materials as a general-knowledge supplement.\n"を追加した。
 - 比べた質問：第3回と第5回の違い、第6回の演習内容、第8回の品質ゲート
 - 変更前の回答（要点）とトレースの `prompt=`：第6回のMCPサーバーの3つの使い方、設定ファイルの変更、エージェントの実行手順を具体的に説明した。prompt=e8bc154203bc
 - 変更後の回答（要点）とトレースの `prompt=`：MCPサーバーの3つの使い方や設定ファイルの利用を説明したが、具体的な手順は少なくなった。prompt=fc6e574442aa
