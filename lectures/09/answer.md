@@ -13,7 +13,7 @@
 
 | # | 質問 | 判定（○・△・×） | 一言メモ |
 |---|---|---|---|
-| 1 |tell me about fine tuning | ○| |
+| 1 |tell me about fine tuning | ○| Instructionを変更したが、General Knowledgeを使用していないので、テストとして失敗例|
 | 2 | | | |
 | 3 | | | |
 
