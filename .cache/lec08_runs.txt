@@ -1,0 +1,77 @@
+=== run: 9975018 2026-12-14 01:34:00.312000+00:00
+   git_dirty = False
+   instructions_sha = b922c00126d0
+   model = gemini-3.5-flash-lite
+   model_version = gemini-3.5-flash-lite
+   repeat = 1
+   pass_rate = 1.0
+   citation_rate = 1.0
+   requests_per_question = 2.0
+   input_tokens = 7573.0
+   output_tokens = 626.0
+   latency_sec = 2.8933333333333335
+   latency_sec_median = 3.2
+   latency_sec_max = 3.3
+=== run: 出典の指示なし 2026-12-14 01:53:24.437000+00:00
+   git_dirty = True
+   instructions_sha = f5b3ae3f5037
+   model = gemini-3.5-flash-lite
+   model_version = gemini-3.5-flash-lite
+   repeat = 1
+   pass_rate = 0.0
+   citation_rate = 0.0
+   requests_per_question = 2.3333333333333335
+   input_tokens = 10348.0
+   output_tokens = 518.0
+   latency_sec = 7.423333333333334
+   latency_sec_median = 3.69
+   latency_sec_max = 16.51
+=== run: 出典の指示なし 2026-12-14 02:58:46.407000+00:00
+   git_dirty = True
+   instructions_sha = f5b3ae3f5037
+   model = gemini-3.5-flash-lite
+   model_version = gemini-3.5-flash-lite
+   repeat = 1
+   pass_rate = 0.0
+   citation_rate = 0.0
+   requests_per_question = 2.0
+   input_tokens = 7369.0
+   output_tokens = 442.0
+   latency_sec = 2.0366666666666666
+   latency_sec_median = 1.67
+   latency_sec_max = 2.81
+=== run: 元に戻した 2026-12-14 03:03:20.374000+00:00
+   git_dirty = False
+   instructions_sha = b922c00126d0
+   model = gemini-3.5-flash-lite
+   model_version = gemini-3.5-flash-lite
+   repeat = 1
+   pass_rate = 1.0
+   citation_rate = 1.0
+   requests_per_question = 2.3333333333333335
+   input_tokens = 10566.0
+   output_tokens = 589.0
+   latency_sec = 2.4366666666666665
+   latency_sec_median = 2.42
+   latency_sec_max = 2.99
+=== run: 予備モデル 2026-12-14 03:03:48.283000+00:00
+   git_dirty = False
+   instructions_sha = b922c00126d0
+   model = gemini-3.1-flash-lite
+   model_version = gemini-3.1-flash-lite
+   repeat = 3
+   pass_rate = 1.0
+   citation_rate = 1.0
+   requests_per_question = 2.0
+   input_tokens = 21982.0
+   output_tokens = 2130.0
+   latency_sec = 3.0655555555555556
+   latency_sec_median = 2.76
+   latency_sec_max = 5.54
+--- search_materials の出力: {"results": [{"page_id": "lec03-main-p012", "document_id": "lec03-main", "lecture": 3, "document_title": "AIエージェント", "section": "Part 2 エージェントを組み立てる", "title": "ループ：ツールの結果を自動的にモデルに入力する", "page": 12, "
+--- search_materials の出力: {"results": [{"page_id": "lec03-main-p012", "document_id": "lec03-main", "lecture": 3, "document_title": "AIエージェント", "section": "Part 2 エージェントを組み立てる", "title": "ループ：ツールの結果を自動的にモデルに入力する", "page": 12, "
+--- search_materials の出力: {"results": [{"page_id": "lec02-main-p052", "document_id": "lec02-main", "lecture": 2, "document_title": "基盤モデルの仕組み", "section": "選んだモデルを、いつ・どう直すか", "title": "LoRA と QLoRA ：大きなモデルも GPU 1 台で調整できる", "pa
+--- search_materials の出力: {"results": [{"page_id": "lec01-main-p034", "document_id": "lec01-main", "lecture": 1, "document_title": "AIエンジニアリング概論とAIコーディング", "section": "AIエンジニアリングの基礎", "title": "AI エンジニアリングは、 5 つの工程の繰り返し", "pag
+--- search_materials の出力: {"results": [{"page_id": "lec03-main-p012", "document_id": "lec03-main", "lecture": 3, "document_title": "AIエージェント", "section": "Part 2 エージェントを組み立てる", "title": "ループ：ツールの結果を自動的にモデルに入力する", "page": 12, "
+--- search_materials の出力: {"results": [{"page_id": "lec02-main-p052", "document_id": "lec02-main", "lecture": 2, "document_title": "基盤モデルの仕組み", "section": "選んだモデルを、いつ・どう直すか", "title": "LoRA と QLoRA ：大きなモデルも GPU 1 台で調整できる", "pa
+--- search_materials の出力: {"results": [{"page_id": "lec01-main-p034", "document_id": "lec01-main", "lecture": 1, "document_title": "AIエンジニアリング概論とAIコーディング", "section": "AIエンジニアリングの基礎", "title": "AI エンジニアリングは、 5 つの工程の繰り返し", "pag
