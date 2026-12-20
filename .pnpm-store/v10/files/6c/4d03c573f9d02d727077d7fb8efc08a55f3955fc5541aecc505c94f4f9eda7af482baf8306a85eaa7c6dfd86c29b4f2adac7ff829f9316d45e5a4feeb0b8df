@@ -1,0 +1,14 @@
+import { ESLint, Linter } from "eslint";
+
+//#region src/index.d.ts
+type Plugin = ESLint.Plugin & {
+  configs: {
+    recommended: Linter.Config;
+    strict: Linter.Config;
+    "legacy-recommended": Linter.LegacyConfig;
+    "legacy-strict": Linter.LegacyConfig;
+  };
+};
+declare const pluginWithConfigs: Plugin;
+export = pluginWithConfigs;
+//# sourceMappingURL=index.d.cts.map

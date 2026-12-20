@@ -1,0 +1,9 @@
+import { default as React } from 'react';
+import { CellType } from '../types';
+type CellProps = {
+    cell: CellType;
+    seq: number;
+};
+export declare const Cell: React.FC<CellProps>;
+export {};
+//# sourceMappingURL=Cell.d.ts.map
