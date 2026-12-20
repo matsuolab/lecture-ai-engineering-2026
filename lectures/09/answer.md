@@ -2,7 +2,7 @@
 
 ## 使った環境
 
-- 使った環境：Quri（quri.omnicamp.us）。open-quri の教材インデックス（zip）の配布先のリンクが開けなかったため、基礎を Quri で行った
+- 使った環境：Quri（quri.omnicamp.us）。基礎を Quri で行った
 - 使ったモデル（open-quri のとき。トレースの `[versions]` の `model=`）：該当なし（Quri ではトレースが見られない）
 - 送り方：10 問を 1 回のメッセージにまとめて送った。引用元は 10 問あわせて 12 件が表示された
 
