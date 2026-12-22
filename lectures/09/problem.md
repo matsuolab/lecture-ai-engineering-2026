@@ -27,7 +27,7 @@ open-quri は講座の質問対応チャットボット Quri をもとに公開�
 
 教材のインデックスはQuri（quri.omnicamp.us） の講座 aie-2026 から、第1〜8回と講座共通の資料（日本語版）を取り出したものです。教材そのものは open-quri のリポジトリには入っていません。インデックスの zip は受講生だけが見られる次の場所に置いてあります。
 
-- インデックスの置き場所（Google Drive）：https://drive.google.com/drive/folders/1kOOZ3clEJuBNbzxcH8nkg7p2XpcSaYO
+- インデックスの置き場所（Google Drive）：https://drive.google.com/drive/folders/1kOOZ3clEJuBNbzxcH8nkg7p2XpcSaYOi
 
 | zip | 使うとき |
 |---|---|
