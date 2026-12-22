@@ -11,7 +11,7 @@
 
 open-quri は講座の質問対応チャットボット Quri をもとに公開しているリポジトリです（[matsuolab/open-quri](https://github.com/matsuolab/open-quri)）。演習では open-quri を、自分の手元のパソコンか GitHub Codespaces で動かします。手元で環境を作れる人は、手元で動かすほうが演習も宿題も安定して進められます。演習は提出しません。提出するのは宿題だけで、これまでの回と同じく、この講座リポジトリの fork に `lectures/09/answer.md` を書いて PR を出します。演習で試した質問や変更は、宿題にそのまま使えます。
 
-回答を作るモデルは、OpenAI か Gemini のどちらかを選びます。Quri（quri.omnicamp.us） は OpenAI のモデルで動いているので、API の利用料がかかってもよければ、OpenAI を使います。無料の範囲で済ませたいときは、第1回で登録した Gemini API のキーを使います。
+回答を作るモデルは、OpenAI か Gemini のどちらかを選びます。Quri（quri.omnicamp.us）は OpenAI のモデルで動いているので、API の利用料がかかってもよければ、OpenAI を使います。無料の範囲で済ませたいときは、第1回で登録した Gemini API のキーを使います。
 
 ## 第9回で使うもの
 
@@ -25,13 +25,13 @@ open-quri は講座の質問対応チャットボット Quri をもとに公開�
 | システムプロンプト | `packages/chat-core/src/quri_chat_core/infrastructure/pydantic_ai_engine.py` の `_ANSWER_RULES`（open-quri） | 回答の書き方を決めている文。STEP 3 で変えます |
 | 提出ファイル | [lectures/09/answer.md](answer.md)（この講座リポジトリ） | 宿題の結果を書きます |
 
-教材のインデックスはQuri（quri.omnicamp.us） の講座 aie-2026 から、第1〜8回と講座共通の資料（日本語版）を取り出したものです。教材そのものは open-quri のリポジトリには入っていません。インデックスの zip は受講生だけが見られる次の場所に置いてあります。
+教材のインデックスは Quri（quri.omnicamp.us）の講座 aie-2026 から、第1〜8回と講座共通の資料（日本語版）を取り出したものです。教材そのものは open-quri のリポジトリには入っていません。インデックスの zip は受講生だけが見られる次の場所に置いてあります。
 
-- インデックスの置き場所（Google Drive）：https://drive.google.com/drive/folders/1kOOZ3clEJuBNbzxcH8nkg7p2XpcSaYO
+- インデックスの置き場所（Google Drive）：https://drive.google.com/drive/folders/1kOOZ3clEJuBNbzxcH8nkg7p2XpcSaYOi
 
 | zip | 使うとき |
 |---|---|
-| `aie-index-openai.zip` | OpenAI API のキーで動かすとき（Quri（quri.omnicamp.us） と同じく OpenAI のモデルを使う。利用料がかかる） |
+| `aie-index-openai.zip` | OpenAI API のキーで動かすとき（Quri と同じく OpenAI のモデルを使う。利用料がかかる） |
 | `aie-index-gemini.zip` | Gemini API のキーで動かすとき（第1回で登録したキーを使い、無料の範囲で済ませる） |
 
 ## 演習（40分）
@@ -226,10 +226,10 @@ Gemini の無料枠では 1 分に 2 問ほどのペースで送ります。日�
 
 1. 評価用の質問を 10 問以上作ります。自分で教材を開いて、答えを確かめられる質問にします
 2. 1 問ずつ送り、○・△・× で判定します
-3. トレースを読み、一言メモを書きます。Quri（quri.omnicamp.us） ではトレースが見られないので、回答と引用元から分かることを書きます
+3. トレースを読み、一言メモを書きます。Quri（quri.omnicamp.us）ではトレースが見られないので、回答と引用元から分かることを書きます
 4. メモをまとめて分類を作り、分類ごとの件数を数えます
 
-- 基礎だけなら、Quri（quri.omnicamp.us） で行ってもかまいません。実装・発展まで進むなら、基礎から open-quri で行います（モデル・インデックス・システムプロンプトが違う環境の結果は、前後として比べられません）
+- 基礎だけなら、Quri（quri.omnicamp.us）で行ってもかまいません。実装・発展まで進むなら、基礎から open-quri で行います（モデル・インデックス・システムプロンプトが違う環境の結果は、前後として比べられません）
 - 問数は多いほど、分類ごとの件数を比べやすくなります
 
 ### 実装の進め方
