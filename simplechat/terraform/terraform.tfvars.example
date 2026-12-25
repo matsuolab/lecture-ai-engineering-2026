@@ -17,6 +17,7 @@ allowed_emails = ["you@example.com"]
 # リソース名の接頭辞（同じアカウントに複数デプロイする場合は変える）
 project_name = "simplechat"
 
-# 呼び出す Bedrock のモデル
+# 呼び出すモデル（Bedrock または Gemini API）
 model_id = "us.amazon.nova-lite-v1:0"
 # model_id = "us.amazon.nova-micro-v1:0"
+# model_id = "gemini-3.5-flash-lite"
