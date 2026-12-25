@@ -32,9 +32,18 @@ BASELINE = ROOT / "data" / "eval" / "lec08_baseline.json"
 MLFLOW_DIR = ROOT / ".cache" / "mlflow"
 EXPERIMENT = "lec08-gate"
 
-# 回答の中の出典「第N回・PDF p.N」。N（回）を取り出す
-CITATION = re.compile(r"第\s*(\d+)\s*回\s*[・･、,]?\s*PDF\s*p\.?\s*\d+")
-CHECK_NAMES = {"citation": "出典", "searched": "検索", "no_search_error": "検索エラーなし", "expected_lecture": "根拠の回"}
+# 回答の中の出典「第N回・PDF p.N」。N（回）とページを取り出す
+CITATION = re.compile(
+    r"第\s*(\d+)\s*回\s*[・･、,]?\s*PDF\s*p\.?\s*(\d+)((?:\s*[,、]\s*p\.?\s*\d+)*)"
+)
+ADDITIONAL_PAGES = re.compile(r"p\.?\s*(\d+)")
+CHECK_NAMES = {
+    "citation": "出典",
+    "citation_page": "出典のページ",
+    "searched": "検索",
+    "no_search_error": "検索エラーなし",
+    "expected_lecture": "根拠の回",
+}
 
 # 答えを決めるもの（モデル・指示・参照データ・行動・物差し）と、run に記録する項目の対応
 CATEGORIES = {
@@ -70,7 +79,7 @@ def load_baseline() -> dict | None:
 def start_recording():
     """MLflow があれば記録の準備をして返す。なければ None（記録せずに続ける）。"""
     try:
-        import mlflow
+        import mlflow  # pyright: ignore[reportMissingImports]  # `uv run --with` で使う任意依存
     except ImportError:
         print("[run] MLflow が見つからないので、記録しません。"
               "記録するには `uv run --with mlflow==3.18.0 python -m app.gate` で実行してください")
@@ -156,10 +165,16 @@ def check_answer(answer: str, called: list[str], search_errors: list[str], expec
 
     retrieved は、検索で取得したページの (回, ページ) の集まり。例: {(2, 51), (2, 52)}
     """
-    cited = {int(n) for n in CITATION.findall(answer)}
-    # TODO(第8回 宿題・実装): 回答に書いたページが retrieved に含まれるかを確かめるルールを足そう
+    citations = list(CITATION.finditer(answer))
+    cited = {int(match.group(1)) for match in citations}
+    cited_pages = {
+        (int(match.group(1)), int(page))
+        for match in citations
+        for page in [match.group(2), *ADDITIONAL_PAGES.findall(match.group(3))]
+    }
     return {
         "citation": bool(cited),
+        "citation_page": bool(cited_pages) and cited_pages.issubset(retrieved),
         "searched": "search_materials" in called,
         "no_search_error": not search_errors,
         "expected_lecture": expect_lecture in cited,
@@ -246,6 +261,7 @@ def summarize(rounds: list[list[dict]]) -> dict:
     metrics = {
         "pass_rate": statistics.mean(r["passed"] for r in flat),
         "citation_rate": rate("citation"),
+        "citation_page_rate": rate("citation_page"),
         "expected_lecture_rate": rate("expected_lecture"),
         "search_error_rate": 1 - rate("no_search_error"),
         "requests_per_question": per_question("requests"),
@@ -272,6 +288,7 @@ def summarize(rounds: list[list[dict]]) -> dict:
 def print_summary(metrics: dict, baseline: dict | None) -> None:
     print("[集計]")
     labels = [("pass_rate", "退行ケースの合格率"), ("citation_rate", "出典付与率"),
+              ("citation_page_rate", "出典のページ"),
               ("search_error_rate", "検索エラーの割合"), ("requests_per_question", "1回の質問のモデル応答")]
     for key, label in labels:
         value = metrics[key]
