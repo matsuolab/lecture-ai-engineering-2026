@@ -5,23 +5,20 @@ TestModel は実際のLLMを呼ばない偽モデルで、登録されたツー�
 「ツールが登録され、呼ばれ、結果がモデルに戻るか」を確かめられる。
 """
 
-import json
-
 from pydantic_ai import DeferredToolRequests
 from pydantic_ai.messages import ToolCallPart, ToolReturnPart
 from pydantic_ai.models.test import TestModel
 
 from app.agent import agent
 
-BASE_TOOLS = {"search_materials"}
+BASE_TOOLS = {"search_glossary", "get_lecture_summary"}
 
 
 def _parts(result, kind):
     return [p for m in result.all_messages() for p in m.parts if isinstance(p, kind)]
 
 
-def test_base_tools_are_registered_and_called(monkeypatch):
-    monkeypatch.setattr("app.retrieval.search", lambda *args, **kwargs: [])
+def test_base_tools_are_registered_and_called():
     model = TestModel()
     with agent.override(model=model):
         result = agent.run_sync("LoRAとは？")
@@ -37,12 +34,35 @@ def test_base_tools_are_registered_and_called(monkeypatch):
     assert result.output
 
 
-def test_material_result_reaches_the_model(monkeypatch):
-    hit = {"page_id": "lec02-main-p052", "lecture": 2, "page": 52, "content": "元の重みは固定"}
-    monkeypatch.setattr("app.retrieval.search", lambda *args, **kwargs: [hit])
-    model = TestModel(call_tools=["search_materials"])
+def test_glossary_result_reaches_the_model():
+    model = TestModel(call_tools=["search_glossary"])
     with agent.override(model=model):
         result = agent.run_sync("RAGとは？")
     returns = _parts(result, ToolReturnPart)
-    assert returns and returns[0].tool_name == "search_materials"
-    assert json.loads(returns[0].content)["results"] == [hit]
+    assert returns and returns[0].tool_name == "search_glossary"
+
+
+def test_save_learning_log_waits_for_approval(tmp_path, monkeypatch):
+    from app import tools
+
+    monkeypatch.setattr(tools, "LEARNING_LOG_DIR", tmp_path / "learning_log")
+    model = TestModel(call_tools=["save_learning_log"])
+    with agent.override(model=model):
+        result = agent.run_sync("今日の学習記録を保存して", model=model)
+
+    assert isinstance(result.output, DeferredToolRequests)
+    request = next(call for call in result.output.approvals if call.tool_name == "save_learning_log")
+    assert not (tmp_path / "learning_log").exists()
+
+    approval_model = TestModel(call_tools=[])
+    with agent.override(model=approval_model):
+        approved_result = agent.run_sync(
+            message_history=result.all_messages(),
+            deferred_tool_results=result.output.build_results(
+                approvals={request.tool_call_id: True}
+            ),
+            model=approval_model,
+        )
+
+    assert (tmp_path / "learning_log").exists()
+    assert approved_result.output
