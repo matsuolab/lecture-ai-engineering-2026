@@ -1,0 +1,23 @@
+{
+    "User": {
+        "Username": "5428f4e8-2041-70dd-b2f8-81c136358c1c",
+        "Attributes": [
+            {
+                "Name": "email",
+                "Value": "morningsky765@gmail.com"
+            },
+            {
+                "Name": "email_verified",
+                "Value": "true"
+            },
+            {
+                "Name": "sub",
+                "Value": "5428f4e8-2041-70dd-b2f8-81c136358c1c"
+            }
+        ],
+        "UserCreateDate": "2026-12-04T11:40:29.392000+00:00",
+        "UserLastModifiedDate": "2026-12-04T11:55:00.565000+00:00",
+        "Enabled": true,
+        "UserStatus": "FORCE_CHANGE_PASSWORD"
+    }
+}
