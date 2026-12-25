@@ -21,7 +21,7 @@ from pathlib import Path
 from contextlib import nullcontext
 from time import perf_counter
 
-from pydantic_ai import Agent
+from pydantic_ai import Agent, DeferredToolRequests, DeferredToolResults
 from pydantic_ai.exceptions import ModelHTTPError
 from fastmcp import Client
 from pydantic_ai.mcp import MCPToolset, StdioTransport
@@ -78,10 +78,19 @@ FULL_CONTEXT_PROMPT = "<資料>\n{materials}\n</資料>\n\n質問: {question}"
 
 
 # モデルは実行時に渡す（テストではAPIを呼ばない TestModel に差し替えるため）
-agent = Agent(instructions=INSTRUCTIONS)
+agent = Agent(
+    instructions=INSTRUCTIONS,
+    output_type=[str, DeferredToolRequests],
+)
 agent.tool_plain(tools.search_materials)
 
-# TODO(第3回 演習): tools.py に make_quiz を作り、ここで登録しよう
+# 第3回の演習・宿題で追加した機能
+from app.tools import make_quiz
+
+agent.tool_plain(make_quiz)
+agent.tool_plain(tools.save_learning_log, requires_approval=True)
+
+
 
 # 第5回: 使う MCP サーバーの設定ファイル。Claude Desktop や Cursor と同じ "mcpServers" 形式
 MCP_CONFIG = Path(__file__).resolve().parent / "mcp_servers.json"
@@ -218,6 +227,24 @@ def main() -> None:
         except ModelHTTPError as e:
             print(api_error_message(e.status_code, str(e.body)[:200]))
             raise SystemExit(1)
+        if isinstance(result.output, DeferredToolRequests):
+            requests = result.output
+            approvals = {}
+
+            for call in requests.approvals:
+                print(f"保存の承認が必要です: {call.args}")
+                answer = input("保存を許可しますか？ [y/N]: ").strip().lower()
+                approvals[call.tool_call_id] = answer in {"y", "yes"}
+
+            result = target.run_sync(
+                None,
+                model=build_model(),
+                message_history=result.all_messages(),
+                deferred_tool_results=DeferredToolResults(
+                    approvals=approvals
+                ),
+            )
+
         elapsed_seconds = perf_counter() - started
         print(result.output)
         if args.trace:
