@@ -8,29 +8,50 @@
 - STEP 3 の plan のうち、`aws_lambda_function.chat` のブロック（`# aws_lambda_function.chat will be created` の行から、対応する `}` まで）：
 
 ```text
-
+  + chat_lambda_function_name  = "simplechat-chat"
+  + cloudfront_distribution_id = (known after apply)
+  + cloudfront_url             = (known after apply)
+  + model_id                   = "us.amazon.nova-lite-v1:0"
+  + user_pool_client_id        = (known after apply)
+  + user_pool_id               = (known after apply)
+  + website_bucket_name        = (known after apply)
 ```
 
-- STEP 4 の apply の最後の行：
-- STEP 4 の `cloudfront_distribution_id`：
-- STEP 5 のログイン前の API の結果（`curl` の 1 行目）：
+- STEP 4 の apply の最後の行：Plan: 36 to add, 0 to change, 0 to destroy.
+- STEP 4 の `cloudfront_distribution_id`：E1O840XGGVA6A9
+- STEP 5 のログイン前の API の結果（`curl` の 1 行目）：HTTP/2 401
 - STEP 5 の Lambda のログ（STEP 5 の手順 7 のコマンドで表示された行）：
 
 ```text
-
+2026-12-07T05:37:16 INIT_START Runtime Version: python:3.14.mainline.v118       Runtime Version ARN: arn:aws:lambda:us-east-1::runtime:eaebdc1115476ede1dce9876df554dcaaae527c20c43bd19bfeaa754e9eafb4d
+2026-12-07T05:37:16 START RequestId: 98c8e9d3-174d-4871-9c94-208aaff64176 Version: $LATEST
+2026-12-07T05:37:18 Initialized Bedrock client in region: us-east-1
+2026-12-07T05:37:18 Processing message: LoRAとQLoRAの違いを、学習するパラメータやメモリ使用量の観点から簡潔に教えてください。
+2026-12-07T05:37:18 Using model: us.amazon.nova-lite-v1:0
+2026-12-07T05:37:18 Calling Bedrock invoke_model API with payload: {"messages": [{"role": "user", "content": [{"text": "LoRAとQLoRAの違いを、学習するパラメータやメモリ使用量の観点から簡潔に教えてください。"}]}], "inferenceConfig": {"maxTokens": 512, "stopSequences": [], "temperature": 0.7, "topP": 0.9}}
+2026-12-07T05:37:21 Bedrock response: {"output": {"message": {"content": [{"text": "LoRA（Low-Rank Adaptation）とQLoRA（Quick Low-Rank Adaptation）は、大規模言語モデルの微調整を行うためのアプローチで、主にパラメータの効率的な使用とメモリ使用量の観点から設計されています。以下に、主な違いを簡潔にまとめます。\n\n### LoRA (Low-Rank Adaptation)\n\n1. **学習するパラメータ**:\n   - LoRAは、元のモデルの重み行列を低ランク近似で更新することで微調整を行います。\n   - 低ランク行列を学習することで、元のモデルの重みを直接変更せずに微調整を実現します。\n\n2. **メモリ使用量**:\n   - 低ランク行列のみを学習するため、全体的なメモリ使用量が低くなります。\n   - 元のモデルの重みを変更せずに低ランク行列を追加することで、メモリ効率が高い。\n\n### QLoRA (Quick Low-Rank Adaptation)\n\n1. **学習するパラメータ**:\n   - QLoRAは、LoRAのアプローチをさらに改良したものです。\n   - 元のモデルの重みを直接更新するだけでなく、特定のレイヤーやブロックに限定して低ランク近似を適用します。\n\n2. **メモリ使用量**:\n   - 特定のレイヤーやブロックに限定して低ランク近似を適用することで、さらにメモリ使用量を削減できます。\n   - 特定の部分に適用することで、必要に応じて柔軟にメモリ使用量を調整できます。\n\n### 主な違い\n\n- **適用範囲**: LoRAは全体に適用されるのに対し、QLoRAは特定のレイヤーやブロックに適用されます。\n- **メモリ効率**: QLoRAは特定の部分に限定することで、さらにメモリ効率が向上します。\n- **学習プロセス**: QLoRAは特定の部分で低ランク近似を適用することで、より効率的な学習プロセスを実現します。\n\n以上の点が、LoRAとQLoRAの主な違いです。どちらも大規模言語モデルの微調整において、メモリ使用量と学習効率を向上させるためのアプローチです。"}], "role": "assistant"}}, "stopReason": "max_tokens", "usage": {"inputTokens": 34, "outputTokens": 512, "totalTokens": 546, "cacheReadInputTokenCount": 0, "cacheWriteInputTokenCount": 0}}
+2026-12-07T05:37:21 END RequestId: 98c8e9d3-174d-4871-9c94-208aaff64176
+2026-12-07T05:37:21 REPORT RequestId: 98c8e9d3-174d-4871-9c94-208aaff64176      Duration: 4701.49 ms    Billed Duration: 5050 ms        Memory Size: 128 MBMax Memory Used: 90 MB   Init Duration: 348.06 ms
+2026-12-07T05:37:46 START RequestId: 9e7b56dc-f0d2-4d45-97f8-de1bce7ebb56 Version: $LATEST
+2026-12-07T05:37:46 Processing message: 14回講義の宿題締め切りは？
+2026-12-07T05:37:46 Using model: us.amazon.nova-lite-v1:0
+2026-12-07T05:37:46 Calling Bedrock invoke_model API with payload: {"messages": [{"role": "user", "content": [{"text": "LoRAとQLoRAの違いを、学習するパラメータやメモリ使用量の観点から簡潔に教えてください。"}]}, {"role": "assistant", "content": [{"text": "LoRA（Low-Rank Adaptation）とQLoRA（Quick Low-Rank Adaptation）は、大規模言語モデルの微調整を行うためのアプローチで、主にパラメータの効率的な使用とメモリ使用量の観点から設計されています。以下に、主な違いを簡潔にまとめます。\n\n### LoRA (Low-Rank Adaptation)\n\n1. **学習するパラメータ**:\n   - LoRAは、元のモデルの重み行列を低ランク近似で更新することで微調整を行います。\n   - 低ランク行列を学習することで、元のモデルの重みを直接変更せずに微調整を実現します。\n\n2. **メモリ使用量**:\n   - 低ランク行列のみを学習するため、全体的なメモリ使用量が低くなります。\n   - 元のモデルの重みを変更せずに低ランク行列を追加することで、メモリ効率が高い。\n\n### QLoRA (Quick Low-Rank Adaptation)\n\n1. **学習するパラメータ**:\n   - QLoRAは、LoRAのアプローチをさらに改良したものです。\n   - 元のモデルの重みを直接更新するだけでなく、特定のレイヤーやブロックに限定して低ランク近似を適用します。\n\n2. **メモリ使用量**:\n   - 特定のレイヤーやブロックに限定して低ランク近似を適用することで、さらにメモリ使用量を削減できます。\n   - 特定の部分に適用することで、必要に応じて柔軟にメモリ使用量を調整できます。\n\n### 主な違い\n\n- **適用範囲**: LoRAは全体に適用されるのに対し、QLoRAは特定のレイヤーやブロックに適用されます。\n- **メモリ効率**: QLoRAは特定の部分に限定することで、さらにメモリ効率が向上します。\n- **学習プロセス**: QLoRAは特定の部分で低ランク近似を適用することで、より効率的な学習プロセスを実現します。\n\n以上の点が、LoRAとQLoRAの主な違いです。どちらも大規模言語モデルの微調整において、メモリ使用量と学習効率を向上させるためのアプローチです。"}]}, {"role": "user", "content": [{"text": "14回講義の宿題締め切りは？"}]}], "inferenceConfig": {"maxTokens": 512, "stopSequences": [], "temperature": 0.7, "topP": 0.9}}
+2026-12-07T05:37:47 Bedrock response: {"output": {"message": {"content": [{"text": "14回の講義の宿題締め切り日程は、講義のカリキュラムや授業形態によって異なります。具体的な締め切り日は、授業のシラバスや講義担当教員からの通知を確認する必要があります。\n\n一般的に、大学や専門学校などで行われる講義では、各授業のシラバスに宿題の提出期限が明記されていることが多いです。また、講義担当教員が授業中に提出期限を伝えることもあります。\n\nもし具体的な講義の詳細やシラバスにアクセスできない場合は、直接講義担当教員や授業の運営者に問い合わせることで正確な情報を得ることができます。"}], "role": "assistant"}}, "stopReason": "end_turn", "usage": {"inputTokens": 565, "outputTokens": 156, "totalTokens": 721, "cacheReadInputTokenCount": 0, "cacheWriteInputTokenCount": 0}}
+2026-12-07T05:37:47 END RequestId: 9e7b56dc-f0d2-4d45-97f8-de1bce7ebb56
+2026-12-07T05:37:47 REPORT RequestId: 9e7b56dc-f0d2-4d45-97f8-de1bce7ebb56      Duration: 1493.16 ms    Billed Duration: 1494 ms        Memory Size: 128 MBMax Memory Used: 90 MB
 ```
 
-- 気づき・疑問：
+- 気づき・疑問：AWSの初期設定とアプリ構築は手順に沿って進めると意外とスムーズで、全体像がつかめるまでが一番時間がかかった。また、GitHub（Codespacesや連携・権限まわり）が開発や環境構築において多くの権限・役割を担っていることを実感した。
 
 ## 宿題
 
 <!-- 基礎・実装・発展1・発展2の順に進め、できたところまで書いて提出します。 -->
 
-- どこまで進んだか：基礎 / 実装 / 発展1 / 発展2
-- やったこと：
-- 基礎の記録（動作・公開範囲・構成・月額試算。実装・発展1・発展2 は下の欄に書きます）：
-- AI ツールを使った箇所と、自分で確かめた範囲：
-- 気づき・疑問：
+- どこまで進んだか：基礎
+- やったこと：基礎のTerraformデプロイ、未認証API（401）の確認、チャット動作確認およびCloudWatch LogsでのLambda実行ログ確認まで実施。
+- 基礎の記録（動作・公開範囲・構成・月額試算。実装・発展1・発展2 は下の欄に書きます）：動作：認証後にチャット応答を確認済み、未認証アクセスは401で拒否／公開範囲：CloudFront経由のWebアプリとCognito認証付きAPI（演習環境）／構成：CloudFront・S3・API Gateway・Cognito・Lambda（us.amazon.nova-lite-v1:0）／月額試算：利用量に応じた従量課金ベース（試算詳細は確認中・検証後はリソース削除予定）。
+- AI ツールを使った箇所と、自分で確かめた範囲：AIツール：コマンド確認やanswer.mdの記述整理の補助に活用／自分で確かめた範囲：Terraformの実行・出力値確認、ログイン前のcurl応答（401）、チャットボットの実際の応答、CloudWatch Logsのログ内容、およびGitへの反映。
+- 気づき・疑問：基礎のデプロイから動作確認まで一通り通せたことで、Webアプリと認証・API・LLM連携の流れがつかめた。まずは基礎を確実に定着させつつ、必要に応じて次のステップへ進みたい。
 
 ### 実装 の記録
 
