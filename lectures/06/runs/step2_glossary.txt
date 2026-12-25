@@ -1,0 +1,13 @@
+[server] glossary: コマンドで起動（uv run python -m app.mcp_server）
+[server] fetch: コマンドで起動（uvx mcp-server-fetch==2026.11.11 --no-readability-js）
+[server] aws: URL に接続（https://knowledge-mcp.global.api.aws）
+[model] gemini-3.5-flash-lite
+[tools] MCP サーバー（app/mcp_servers.json）
+用語集には「3 levels」という用語は見つかりませんでした。
+
+もしAIE2026の特定の回や宿題における3段階のレベル（例えば、初級・中級・上級や、Level 1 / Level 2 / Level 3など）について知りたい場合は、対象となる回の番号（例：「第3回について教えて」など）を指定していただければ、詳細を確認してお答えできます。
+
+--- trace ---
+[tool call]   glossary_search_glossary({'query': '3 levels'})
+[tool return] glossary_search_glossary -> 用語集に「3 levels」は見つかりませんでした。…
+[usage] 入力 5,300 tokens / 出力 111 tokens / モデル応答 2 回
