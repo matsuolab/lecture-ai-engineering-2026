@@ -71,3 +71,9 @@ variable "log_retention_days" {
   type        = number
   default     = 7
 }
+
+variable "nebius_api_url" {
+  type = string
+}
+
+
