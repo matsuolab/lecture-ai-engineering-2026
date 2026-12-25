@@ -1,0 +1,82 @@
+{
+  "name": "eslint-plugin-react-you-might-not-need-an-effect",
+  "version": "1.2.0",
+  "description": "ESLint plugin to catch unnecessary React effects for simpler, faster, safer code.",
+  "keywords": [
+    "eslint",
+    "eslintplugin",
+    "eslint-plugin",
+    "react",
+    "react-hooks",
+    "hooks",
+    "useeffect"
+  ],
+  "homepage": "https://github.com/nickjvandyke/eslint-plugin-react-you-might-not-need-an-effect",
+  "bugs": {
+    "url": "https://github.com/nickjvandyke/eslint-plugin-react-you-might-not-need-an-effect/issues"
+  },
+  "license": "MIT",
+  "author": "Nick van Dyke",
+  "funding": "https://github.com/sponsors/nickjvandyke",
+  "files": [
+    "dist"
+  ],
+  "exports": {
+    "import": {
+      "types": "./dist/index.d.mts",
+      "default": "./dist/index.mjs"
+    },
+    "require": {
+      "types": "./dist/index.d.cts",
+      "default": "./dist/index.cjs"
+    }
+  },
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/nickjvandyke/eslint-plugin-react-you-might-not-need-an-effect.git"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "typecheck": "tsgo",
+    "lint": "eslint",
+    "test": "node --import ./test/setup.js --test \"src/**/*.test.js\" \"test/**/*.test.js\"",
+    "test:oxlint": "node --import ./test/setup.js --test test/oxlint.test.js",
+    "benchmark": "node benchmark/index.js",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "devDependencies": {
+    "@arethetypeswrong/core": "^0.18.2",
+    "@eslint/js": "^9.28.0",
+    "@typescript-eslint/parser": "^8.72.1",
+    "@typescript/native-preview": "^7.0.0-dev.20260511.1",
+    "eslint": "^9.20.1",
+    "eslint-plugin-eslint-plugin": "^6.4.0",
+    "eslint-plugin-n": "^17.17.0",
+    "globals": "^16.2.0",
+    "lint-staged": "^16.1.0",
+    "oxlint": "^1.91.0",
+    "prettier": "^3.5.3",
+    "publint": "^0.3.20",
+    "simple-git-hooks": "^2.13.0",
+    "tsdown": "^0.22.0",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.72.1"
+  },
+  "peerDependencies": {
+    "eslint": ">=8.40.0"
+  },
+  "engines": {
+    "node": ">=14.0.0"
+  },
+  "packageManager": "yarn@4.12.0",
+  "simple-git-hooks": {
+    "pre-commit": "yarn lint-staged"
+  },
+  "lint-staged": {
+    "*": [
+      "prettier --write"
+    ]
+  }
+}

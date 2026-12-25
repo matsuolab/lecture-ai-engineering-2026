@@ -1,0 +1,10 @@
+import { default as React } from 'react';
+import { Options as RemarkMathOptions } from 'remark-math';
+import { Options as MathJaxOptions } from 'rehype-mathjax';
+import { MarkdownProps } from '../types';
+export type MarkdownOptionsForMathjax = {
+    remarkMathOptions?: RemarkMathOptions;
+    mathjaxOptions?: MathJaxOptions;
+};
+export declare const MarkdownForMathjax: React.FC<MarkdownProps>;
+//# sourceMappingURL=MarkdownForMathjax.d.ts.map

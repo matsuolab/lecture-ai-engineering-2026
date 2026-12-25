@@ -1,0 +1,13 @@
+import { default as React } from 'react';
+import { BaseProps, IpynbType } from './types';
+import { MarkdownOptionsForKatex } from './components/MarkdownForKatex';
+export { MarkdownForKatex as Markdown } from './components/MarkdownForKatex';
+export type { MarkdownOptionsForKatex } from './components/MarkdownForKatex';
+export type Ipynb = IpynbType;
+export type Props = BaseProps & {
+    markdownOptions?: MarkdownOptionsForKatex;
+};
+export declare const IpynbRenderer: React.MemoExoticComponent<React.ForwardRefExoticComponent<BaseProps & {
+    markdownOptions?: MarkdownOptionsForKatex;
+} & React.RefAttributes<HTMLDivElement>>>;
+//# sourceMappingURL=index_katex.d.ts.map

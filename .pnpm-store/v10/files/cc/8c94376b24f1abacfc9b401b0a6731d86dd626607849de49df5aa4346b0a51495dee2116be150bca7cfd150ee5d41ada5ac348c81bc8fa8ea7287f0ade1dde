@@ -1,0 +1,738 @@
+//#region src/util/typescript.ts
+const WRAPPER_TYPES = new Set([
+	"TSAsExpression",
+	"TSSatisfiesExpression",
+	"TSNonNullExpression",
+	"TSTypeAssertion",
+	"TSInstantiationExpression",
+	"ChainExpression"
+]);
+const TYPE_ONLY_KEYS = new Set([
+	"typeAnnotation",
+	"typeArguments",
+	"typeParameters",
+	"returnType",
+	"implements",
+	"superTypeArguments",
+	"superTypeParameters"
+]);
+const isWrapper = (node) => WRAPPER_TYPES.has(node.type);
+const isTypeOnlyKey = (key) => TYPE_ONLY_KEYS.has(key);
+const unwrapExpression = (node) => {
+	let current = node;
+	while (isWrapper(current)) current = current.expression;
+	return current;
+};
+const getOutermostWrapper = (node) => {
+	let current = node;
+	while (current.parent && isWrapper(current.parent)) current = current.parent;
+	return current;
+};
+//#endregion
+//#region src/util/ast.ts
+const isDefined = (value) => value != null;
+const isNode = (value) => typeof value === "object" && value !== null && "type" in value;
+const isFunction = (node) => node.type === "FunctionDeclaration" || node.type === "FunctionExpression" || node.type === "ArrowFunctionExpression";
+const isFunctionExpression = (node) => node.type === "FunctionExpression" || node.type === "ArrowFunctionExpression";
+const getDefinitionValueNode = (def) => {
+	switch (def.type) {
+		case "Variable": return def.node.init ?? void 0;
+		case "FunctionName":
+		case "ClassName":
+		case "CatchClause": return def.node.body;
+		default: return;
+	}
+};
+const ascend = (context, ref, visit, visited = /* @__PURE__ */ new Set()) => {
+	var _ref$resolved;
+	if (visited.has(ref)) return;
+	const cont = visit(ref);
+	visited.add(ref);
+	if (cont === false) return;
+	(((_ref$resolved = ref.resolved) === null || _ref$resolved === void 0 ? void 0 : _ref$resolved.defs) ?? []).map(getDefinitionValueNode).filter(isDefined).flatMap((node) => getDownstreamRefs(context, node)).forEach((ref) => ascend(context, ref, visit, visited));
+};
+const descend = (context, node, visit, options = {}, visited = /* @__PURE__ */ new Set()) => {
+	if (visited.has(node)) return;
+	visit(node);
+	visited.add(node);
+	const { includeArguments = false } = options;
+	(context.sourceCode.visitorKeys[node.type] ?? []).filter((key) => (includeArguments || key !== "arguments") && !isTypeOnlyKey(key)).flatMap((key) => {
+		const child = Reflect.get(node, key);
+		return Array.isArray(child) ? child : [child];
+	}).filter(isNode).forEach((child) => descend(context, child, visit, options, visited));
+};
+const getUpstreamRefs = (context, ref) => {
+	const refs = [];
+	ascend(context, ref, (upRef) => {
+		refs.push(upRef);
+	});
+	return refs;
+};
+const getDownstreamNodes = (context, topNode, type, options = {}) => {
+	const nodes = [];
+	descend(context, topNode, (node) => {
+		if (node.type === type) nodes.push(node);
+	}, options);
+	return nodes;
+};
+const getDownstreamRefs = (context, node, options = {}) => getDownstreamNodes(context, node, "Identifier", options).map((identifier) => getRef(context, identifier)).filter(isDefined);
+const getCallExpr = (ref) => {
+	let node = ref.identifier;
+	while (node.parent.type === "MemberExpression" || isWrapper(node.parent)) node = node.parent;
+	return node.parent.type === "CallExpression" && node.parent.callee === node ? node.parent : void 0;
+};
+const getArgsUpstreamRefs = (context, ref) => getUpstreamRefs(context, ref).flatMap((upRef) => {
+	var _getCallExpr;
+	return ((_getCallExpr = getCallExpr(upRef)) === null || _getCallExpr === void 0 ? void 0 : _getCallExpr.arguments) ?? [];
+}).flatMap((arg) => getDownstreamRefs(context, arg)).flatMap((ref) => getUpstreamRefs(context, ref));
+const getRef = (context, identifier) => {
+	var _context$sourceCode$g;
+	return (_context$sourceCode$g = context.sourceCode.getScope(identifier)) === null || _context$sourceCode$g === void 0 ? void 0 : _context$sourceCode$g.references.find((ref) => ref.identifier === identifier);
+};
+const someVariableInit = (ref, check) => {
+	var _ref$resolved2;
+	return (((_ref$resolved2 = ref.resolved) === null || _ref$resolved2 === void 0 ? void 0 : _ref$resolved2.defs) ?? []).some((def) => {
+		if (def.type !== "Variable" || !def.node.init) return false;
+		return check(unwrapExpression(def.node.init), def.node);
+	});
+};
+const isConstant = (ref) => someVariableInit(ref, (init) => init.type === "Literal" || init.type === "TemplateLiteral" || init.type === "ArrayExpression" || init.type === "ObjectExpression");
+const isSynchronous = (node, within) => {
+	if (node === within) return true;
+	else if (node.type === "AwaitExpression" || node.type === "UnaryExpression" && node.operator === "void" || isFunction(node)) return false;
+	else return isSynchronous(node.parent, within);
+};
+const getSynchronousCallChain = (context, ref) => {
+	const findEnclosingFunction = (node) => {
+		if (!node) return;
+		else if (isFunction(node)) return node;
+		else return findEnclosingFunction(node.parent);
+	};
+	const isAliasRef = (ref) => {
+		const containerParents = [
+			"Property",
+			"ObjectExpression",
+			"ArrayExpression",
+			"SequenceExpression",
+			"ChainExpression"
+		];
+		let node = ref.identifier;
+		while (true) {
+			const parent = node.parent;
+			if (parent.type === "VariableDeclarator" && parent.init === node) {
+				var _parent$parent;
+				return ((_parent$parent = parent.parent) === null || _parent$parent === void 0 ? void 0 : _parent$parent.type) === "VariableDeclaration" && parent.parent.kind === "const";
+			}
+			if (parent.type === "MemberExpression" && parent.object === node) {
+				node = parent;
+				continue;
+			}
+			if (isWrapper(parent)) {
+				node = parent;
+				continue;
+			}
+			if (containerParents.includes(parent.type)) {
+				node = parent;
+				continue;
+			}
+			return false;
+		}
+	};
+	if (!getCallExpr(ref)) return [];
+	const callExprRefs = [];
+	ascend(context, ref, (upRef) => {
+		const callExpr = getCallExpr(upRef);
+		const enclosingFn = findEnclosingFunction(callExpr);
+		if (callExpr && enclosingFn && isSynchronous(callExpr, enclosingFn)) callExprRefs.push(upRef);
+		else if (isAliasRef(upRef)) callExprRefs.push(upRef);
+		else return false;
+	});
+	return callExprRefs;
+};
+//#endregion
+//#region src/util/hooks.ts
+const REACT_MODULES = new Set([
+	"react",
+	"preact/hooks",
+	"preact/compat",
+	"@wordpress/element"
+]);
+const EFFECT_HOOKS = {
+	"react-use": new Set([
+		"useMount",
+		"useEffectOnce",
+		"useDeepCompareEffect",
+		"useCustomCompareEffect"
+	]),
+	ahooks: new Set(["useMount", "useDeepCompareEffect"]),
+	"@react-hookz/web": new Set(["useMountEffect", "useDeepCompareEffect"]),
+	"@mantine/hooks": new Set(["useShallowEffect"]),
+	"primereact/hooks": new Set(["useMountEffect"]),
+	"use-deep-compare-effect": new Set(["default"])
+};
+const getImportBinding = (context, node) => {
+	var _getRef;
+	if (node.type !== "Identifier") return void 0;
+	const def = (_getRef = getRef(context, node)) === null || _getRef === void 0 || (_getRef = _getRef.resolved) === null || _getRef === void 0 ? void 0 : _getRef.defs.find((def) => def.type === "ImportBinding");
+	if (!def) return void 0;
+	const source = def.parent.source.value;
+	if (typeof source !== "string") return void 0;
+	if (def.node.type === "ImportSpecifier") return {
+		source,
+		imported: def.node.imported.type === "Identifier" ? def.node.imported.name : String(def.node.imported.value)
+	};
+	return {
+		source,
+		imported: def.node.type === "ImportDefaultSpecifier" ? "default" : "namespace"
+	};
+};
+const getReactImport = (context, node) => {
+	const binding = getImportBinding(context, node);
+	if (!binding || !REACT_MODULES.has(binding.source)) return;
+	return binding.imported;
+};
+const isThirdPartyEffectHook = (context, node) => {
+	if (node.type !== "CallExpression") return false;
+	const callee = unwrapExpression(node.callee);
+	if (callee.type === "Identifier") {
+		var _EFFECT_HOOKS$binding;
+		const binding = getImportBinding(context, callee);
+		if (!binding) return false;
+		return ((_EFFECT_HOOKS$binding = EFFECT_HOOKS[binding.source]) === null || _EFFECT_HOOKS$binding === void 0 ? void 0 : _EFFECT_HOOKS$binding.has(binding.imported)) ?? false;
+	}
+	if (callee.type === "MemberExpression" && !callee.computed) {
+		const property = callee.property;
+		if (property.type !== "Identifier") return false;
+		if (callee.object.type === "Identifier") {
+			const binding = getImportBinding(context, callee.object);
+			if ((binding === null || binding === void 0 ? void 0 : binding.imported) === "namespace") {
+				var _EFFECT_HOOKS$binding2;
+				return ((_EFFECT_HOOKS$binding2 = EFFECT_HOOKS[binding.source]) === null || _EFFECT_HOOKS$binding2 === void 0 ? void 0 : _EFFECT_HOOKS$binding2.has(property.name)) ?? false;
+			}
+		}
+	}
+	return false;
+};
+const isReactNamespace = (context, node) => {
+	if (node.type !== "Identifier") return false;
+	if (node.name === "React") return true;
+	const imported = getReactImport(context, node);
+	return imported === "default" || imported === "namespace";
+};
+const isReactHook = (context, node, hookName) => {
+	if (node.type !== "CallExpression") return false;
+	const callee = unwrapExpression(node.callee);
+	if (callee.type === "Identifier") {
+		if (callee.name === hookName) return true;
+		return getReactImport(context, callee) === hookName;
+	}
+	if (callee.type === "MemberExpression") return !callee.computed && callee.property.type === "Identifier" && callee.property.name === hookName && isReactNamespace(context, unwrapExpression(callee.object));
+	return false;
+};
+const isUseState = (context, node) => isReactHook(context, node, "useState");
+const isUseRef = (context, node) => isReactHook(context, node, "useRef");
+const isUseContext = (context, node) => isReactHook(context, node, "useContext");
+const isUseEffect = (context, node) => isReactHook(context, node, "useEffect") || isThirdPartyEffectHook(context, node);
+//#endregion
+//#region src/util/effect.ts
+const getEffectFn = (context, node) => {
+	if (node.type !== "CallExpression") return void 0;
+	const [effectFnArg] = node.arguments;
+	if (!effectFnArg) return void 0;
+	const effectFn = unwrapExpression(effectFnArg);
+	if (isFunction(effectFn)) return effectFn;
+	else if (effectFn.type === "Identifier") {
+		var _getRef;
+		const def = (_getRef = getRef(context, effectFn)) === null || _getRef === void 0 || (_getRef = _getRef.resolved) === null || _getRef === void 0 ? void 0 : _getRef.defs[0];
+		if ((def === null || def === void 0 ? void 0 : def.type) === "FunctionName") return def.node;
+		const valueNode = def && getDefinitionValueNode(def);
+		const resolved = valueNode && unwrapExpression(valueNode);
+		return resolved && isFunction(resolved) ? resolved : void 0;
+	}
+};
+const getEffectDeps = (node) => {
+	if (node.type !== "CallExpression") return void 0;
+	const deps = node.arguments[1];
+	return deps ? unwrapExpression(deps) : void 0;
+};
+const getEffectCleanup = (effectFn) => {
+	if (effectFn.body.type !== "BlockStatement") return void 0;
+	return [...effectFn.body.body].reverse().find((stmt) => stmt.type === "ReturnStatement" && stmt.argument !== null);
+};
+const getEffect = (context, node) => {
+	if (!isUseEffect(context, node)) return void 0;
+	const fn = getEffectFn(context, node);
+	if (!fn) return void 0;
+	const deps = getEffectDeps(node);
+	return {
+		fn,
+		fnRefs: getDownstreamRefs(context, fn),
+		depsRefs: deps ? getDownstreamRefs(context, deps) : [],
+		cleanup: getEffectCleanup(fn)
+	};
+};
+//#endregion
+//#region src/util/components.ts
+const isComponent = (node) => {
+	var _node$id;
+	const init = node.type === "VariableDeclarator" && node.init ? unwrapExpression(node.init) : void 0;
+	return (node.type === "FunctionDeclaration" || node.type === "VariableDeclarator" && init !== void 0 && (isFunctionExpression(init) || init.type === "CallExpression")) && ((_node$id = node.id) === null || _node$id === void 0 ? void 0 : _node$id.type) === "Identifier" && node.id.name[0].toUpperCase() === node.id.name[0];
+};
+const isHOC = (context, node) => {
+	const knownPureHocs = ["memo", "forwardRef"];
+	const isWrappedInline = (n) => {
+		if (n.type !== "VariableDeclarator" || !n.init) return false;
+		const init = unwrapExpression(n.init);
+		if (init.type !== "CallExpression") return false;
+		const callee = unwrapExpression(init.callee);
+		return callee.type === "Identifier" && !knownPureHocs.includes(callee.name) && init.arguments.length > 0 && isFunctionExpression(init.arguments[0]);
+	};
+	const isWrappedSeparately = (n) => {
+		var _getRef;
+		const id = n.type === "VariableDeclarator" || n.type === "FunctionDeclaration" ? n.id : void 0;
+		if ((id === null || id === void 0 ? void 0 : id.type) !== "Identifier") return false;
+		return ((_getRef = getRef(context, id)) === null || _getRef === void 0 || (_getRef = _getRef.resolved) === null || _getRef === void 0 ? void 0 : _getRef.references.some((ref) => {
+			const wrapper = getOutermostWrapper(ref.identifier);
+			const call = wrapper.parent;
+			if ((call === null || call === void 0 ? void 0 : call.type) !== "CallExpression" || !call.arguments.some((arg) => arg === wrapper)) return false;
+			const callee = unwrapExpression(call.callee);
+			return callee.type === "Identifier" && !knownPureHocs.includes(callee.name);
+		})) ?? false;
+	};
+	return isComponent(node) && (isWrappedInline(node) || isWrappedSeparately(node));
+};
+const isCustomHook = (node) => {
+	var _node$id2;
+	const init = node.type === "VariableDeclarator" && node.init ? unwrapExpression(node.init) : void 0;
+	if (node.type !== "FunctionDeclaration" && (node.type !== "VariableDeclarator" || init === void 0 || !isFunctionExpression(init))) return false;
+	return ((_node$id2 = node.id) === null || _node$id2 === void 0 ? void 0 : _node$id2.type) === "Identifier" && node.id.name.startsWith("use") && node.id.name.length > 3 && node.id.name[3] !== void 0 && node.id.name[3] === node.id.name[3].toUpperCase();
+};
+const findEnclosingComponentOrHook = (context, node) => {
+	if (!node) return;
+	else if (isComponent(node) || isHOC(context, node) || isCustomHook(node)) return node;
+	else return findEnclosingComponentOrHook(context, node.parent);
+};
+const getComponentOrHookName = (containingNode) => {
+	var _containingNode$id;
+	if ((containingNode === null || containingNode === void 0 ? void 0 : containingNode.type) !== "FunctionDeclaration" && (containingNode === null || containingNode === void 0 ? void 0 : containingNode.type) !== "VariableDeclarator") return;
+	return ((_containingNode$id = containingNode.id) === null || _containingNode$id === void 0 ? void 0 : _containingNode$id.type) === "Identifier" ? containingNode.id.name : void 0;
+};
+//#endregion
+//#region src/util/props.ts
+const isProp = (context, ref) => {
+	var _ref$resolved;
+	return someVariableInit(ref, (init) => init.type === "CallExpression" && isUseContext(context, init)) || (((_ref$resolved = ref.resolved) === null || _ref$resolved === void 0 ? void 0 : _ref$resolved.defs) ?? []).some((def) => {
+		let declaringNode = def.node;
+		if (isFunctionExpression(declaringNode)) {
+			declaringNode = getOutermostWrapper(declaringNode).parent;
+			if (declaringNode.type === "CallExpression") declaringNode = getOutermostWrapper(declaringNode).parent;
+		}
+		return def.type === "Parameter" && (isComponent(declaringNode) && !isHOC(context, declaringNode) || isCustomHook(declaringNode));
+	});
+};
+const isPropCall = (context, ref) => getSynchronousCallChain(context, ref).some((callChainRef) => isProp(context, callChainRef));
+//#endregion
+//#region src/util/state.ts
+const getPatternName = (element) => {
+	if (!element) return void 0;
+	if (element.type === "Identifier") return element.name;
+	if (element.type === "AssignmentPattern") return getPatternName(element.left);
+};
+const isUseStateTupleElement = (context, ref, index) => someVariableInit(ref, (init, declarator) => {
+	if (init.type !== "CallExpression" || !isUseState(context, init) || declarator.id.type !== "ArrayPattern" || declarator.id.elements.length > 2) return false;
+	return getPatternName(declarator.id.elements[index]) === ref.identifier.name;
+});
+const isState = (context, ref) => isUseStateTupleElement(context, ref, 0);
+const isStateSetter = (context, ref) => isUseStateTupleElement(context, ref, 1);
+const isStateSetterCall = (context, ref) => getSynchronousCallChain(context, ref).some((callChainRef) => isStateSetter(context, callChainRef));
+const getStateName = (context, ref) => {
+	const declarator = getUseStateDeclarator(context, ref);
+	if (!declarator || declarator.id.type !== "ArrayPattern") return void 0;
+	return getPatternName(declarator.id.elements[0]) ?? getPatternName(declarator.id.elements[1]);
+};
+const getUseStateDeclarator = (context, ref) => {
+	var _setterRef$resolved;
+	const setterRef = getSynchronousCallChain(context, ref).find((chainRef) => isStateSetter(context, chainRef));
+	const setterDecl = setterRef === null || setterRef === void 0 || (_setterRef$resolved = setterRef.resolved) === null || _setterRef$resolved === void 0 ? void 0 : _setterRef$resolved.defs.find((def) => def.type === "Variable");
+	return setterDecl === null || setterDecl === void 0 ? void 0 : setterDecl.node;
+};
+//#endregion
+//#region src/rules/no-adjust-state-on-prop-change.ts
+const rule$8 = {
+	meta: {
+		type: "suggestion",
+		docs: {
+			description: "Disallow adjusting state in an effect when a prop changes.",
+			url: "https://react.dev/learn/you-might-not-need-an-effect#adjusting-some-state-when-a-prop-changes"
+		},
+		schema: [],
+		messages: { avoidAdjustingStateWhenAPropChanges: "Avoid adjusting state when a prop changes. Instead, adjust \"{{state}}\" directly during render when {{props}} changes, or refactor your state to avoid this need entirely." }
+	},
+	create: (context) => ({ CallExpression: (node) => {
+		const effect = getEffect(context, node);
+		if (!effect) return;
+		const depsPropRefs = effect.depsRefs.flatMap((ref) => getUpstreamRefs(context, ref)).filter((ref) => isProp(context, ref));
+		if (depsPropRefs.length === 0) return;
+		effect.fnRefs.filter((ref) => isSynchronous(ref.identifier, effect.fn)).filter((ref) => isStateSetterCall(context, ref)).forEach((ref) => {
+			const callExpr = getCallExpr(ref);
+			if (!callExpr) return;
+			if (getArgsUpstreamRefs(context, ref).some((ref) => isProp(context, ref))) return;
+			const stateName = getStateName(context, ref);
+			if (!stateName) return;
+			context.report({
+				node: callExpr,
+				messageId: "avoidAdjustingStateWhenAPropChanges",
+				data: {
+					state: stateName,
+					props: depsPropRefs.map((ref) => ref.identifier.name).map((n) => `"${n}"`).join(" and ")
+				}
+			});
+		});
+	} })
+};
+//#endregion
+//#region src/rules/no-reset-all-state-on-prop-change.ts
+const rule$7 = {
+	meta: {
+		type: "suggestion",
+		docs: {
+			description: "Disallow resetting all state in an effect when a prop changes.",
+			url: "https://react.dev/learn/you-might-not-need-an-effect#resetting-all-state-when-a-prop-changes"
+		},
+		schema: [],
+		messages: { avoidResettingAllStateWhenAPropChanges: "Avoid resetting all state when a prop changes. Instead, if \"{{prop}}\" is a key, pass it as \"key\" so React will reset the component's state." }
+	},
+	create: (context) => ({ CallExpression: (node) => {
+		const effect = getEffect(context, node);
+		if (!effect) return;
+		const containingNode = findEnclosingComponentOrHook(context, node);
+		if (containingNode && isCustomHook(containingNode)) return;
+		const propUsedToResetAllState = findPropUsedToResetAllState(context, effect.fnRefs, effect.depsRefs, node);
+		if (propUsedToResetAllState) context.report({
+			node,
+			messageId: "avoidResettingAllStateWhenAPropChanges",
+			data: { prop: propUsedToResetAllState.identifier.name }
+		});
+	} })
+};
+const findPropUsedToResetAllState = (context, effectFnRefs, depsRefs, useEffectNode) => {
+	const stateSetterRefs = effectFnRefs.filter((ref) => isStateSetterCall(context, ref)).filter((ref, index, refs) => refs.findIndex((other) => other.resolved === ref.resolved) === index);
+	return stateSetterRefs.length > 0 && stateSetterRefs.every((ref) => isSetStateToInitialValue(context, ref)) && stateSetterRefs.length === countUseStates(context, findEnclosingComponentOrHook(context, useEffectNode)) ? depsRefs.flatMap((ref) => getUpstreamRefs(context, ref)).find((ref) => isProp(context, ref)) : void 0;
+};
+const isSetStateToInitialValue = (context, setterRef) => {
+	const callExpr = getCallExpr(getSynchronousCallChain(context, setterRef).find((chainRef) => isStateSetter(context, chainRef) && getCallExpr(chainRef)) ?? setterRef);
+	if (!callExpr) return false;
+	const rawSetStateToValue = callExpr.arguments[0];
+	const setStateToValue = rawSetStateToValue ? unwrapExpression(rawSetStateToValue) : void 0;
+	const useStateDecl = getUseStateDeclarator(context, setterRef);
+	if (!useStateDecl || !useStateDecl.init) return false;
+	const useStateInit = unwrapExpression(useStateDecl.init);
+	if (useStateInit.type !== "CallExpression") return false;
+	const rawStateInitialValue = useStateInit.arguments[0];
+	const stateInitialValue = rawStateInitialValue ? unwrapExpression(rawStateInitialValue) : void 0;
+	const isUndefined = (node) => node === void 0 || "name" in node && node.name === "undefined";
+	if (isUndefined(setStateToValue) && isUndefined(stateInitialValue)) return true;
+	if (!setStateToValue || !stateInitialValue) return false;
+	return context.sourceCode.getText(setStateToValue) === context.sourceCode.getText(stateInitialValue);
+};
+const countUseStates = (context, componentNode) => {
+	if (!componentNode) return 0;
+	return getDownstreamNodes(context, componentNode, "CallExpression", { includeArguments: true }).filter((node) => isUseState(context, node)).length;
+};
+//#endregion
+//#region src/rules/no-event-handler.ts
+const rule$6 = {
+	meta: {
+		type: "suggestion",
+		docs: {
+			description: "Disallow using state and an effect as an event handler.",
+			url: "https://react.dev/learn/you-might-not-need-an-effect#sharing-logic-between-event-handlers"
+		},
+		schema: [],
+		messages: {
+			avoidEventHandler: "Avoid using state and effects as an event handler. Instead, call the code that uses \"{{name}}\" directly when the event occurs.",
+			avoidPropHandler: "Avoid using props and effects as an event handler. Instead, move the code that uses \"{{name}}\" to the parent component."
+		}
+	},
+	create: (context) => ({ CallExpression: (node) => {
+		const effect = getEffect(context, node);
+		if (!effect || effect.cleanup) return;
+		getDownstreamNodes(context, effect.fn, "IfStatement").filter((ifNode) => !ifNode.alternate).map((ifNode) => ifNode.test).flatMap((ifTestNode) => getDownstreamRefs(context, ifTestNode)).forEach((ifTestRef) => {
+			const upstreamRefs = getUpstreamRefs(context, ifTestRef);
+			const name = ifTestRef.identifier.name;
+			if (upstreamRefs.some((ref) => isState(context, ref))) context.report({
+				node: ifTestRef.identifier,
+				messageId: "avoidEventHandler",
+				data: { name }
+			});
+			if (upstreamRefs.some((ref) => isProp(context, ref))) context.report({
+				node: ifTestRef.identifier,
+				messageId: "avoidPropHandler",
+				data: { name }
+			});
+		});
+	} })
+};
+//#endregion
+//#region src/rules/no-pass-live-state-to-parent.ts
+const rule$5 = {
+	meta: {
+		type: "suggestion",
+		docs: {
+			description: "Disallow passing live state to parents in an effect.",
+			url: "https://react.dev/learn/you-might-not-need-an-effect#notifying-parent-components-about-state-changes"
+		},
+		schema: [],
+		messages: {
+			avoidPassingLiveStateToParentInComponent: "Avoid passing live state to parents in an effect. Instead, lift {{state}} to the parent and pass it down to {{name}} as a prop.",
+			avoidPassingLiveStateToParentInHook: "Avoid passing live state to parents in an effect. Instead, return {{state}} from {{name}}."
+		}
+	},
+	create: (context) => ({ CallExpression: (node) => {
+		const effect = getEffect(context, node);
+		if (!effect) return;
+		effect.fnRefs.filter((ref) => isSynchronous(ref.identifier, effect.fn)).filter((ref) => isPropCall(context, ref)).forEach((ref) => {
+			const callExpr = getCallExpr(ref);
+			if (!callExpr) return;
+			const stateRefs = getArgsUpstreamRefs(context, ref).filter((r) => isState(context, r));
+			if (stateRefs.length === 0) return;
+			const containingNode = findEnclosingComponentOrHook(context, node);
+			const isInCustomHook = containingNode && isCustomHook(containingNode);
+			context.report({
+				node: callExpr,
+				messageId: isInCustomHook ? "avoidPassingLiveStateToParentInHook" : "avoidPassingLiveStateToParentInComponent",
+				data: {
+					state: stateRefs.map((r) => r.identifier.name).map((n) => `"${n}"`).join(" and "),
+					name: (() => {
+						const n = getComponentOrHookName(containingNode);
+						return n ? `"${n}"` : isInCustomHook ? "this custom hook" : "this component";
+					})()
+				}
+			});
+		});
+	} })
+};
+//#endregion
+//#region src/rules/no-initialize-state.ts
+const rule$4 = {
+	meta: {
+		type: "suggestion",
+		docs: {
+			description: "Disallow initializing state in an effect.",
+			url: "https://tkdodo.eu/blog/avoiding-hydration-mismatches-with-use-sync-external-store"
+		},
+		schema: [],
+		messages: { avoidInitializingState: "Avoid initializing state in an effect. Instead, initialize \"{{state}}\"'s \"useState()\" with \"{{arguments}}\". For SSR hydration, prefer \"useSyncExternalStore\"." }
+	},
+	create: (context) => ({ CallExpression: (node) => {
+		const effect = getEffect(context, node);
+		if (!effect) return;
+		if (!(effect.depsRefs.filter((ref) => !getUpstreamRefs(context, ref).some((upRef) => isStateSetter(context, upRef))).length === 0)) return;
+		effect.fnRefs.filter((ref) => isSynchronous(ref.identifier, effect.fn)).filter((ref) => isStateSetterCall(context, ref)).forEach((ref) => {
+			const callExpr = getCallExpr(ref);
+			if (!callExpr) return;
+			const stateName = getStateName(context, ref);
+			if (!stateName) return;
+			let argumentText = "undefined";
+			if (callExpr === null || callExpr === void 0 ? void 0 : callExpr.arguments[0]) argumentText = context.sourceCode.getText(callExpr.arguments[0]);
+			context.report({
+				node: callExpr,
+				messageId: "avoidInitializingState",
+				data: {
+					state: stateName,
+					arguments: argumentText
+				}
+			});
+		});
+	} })
+};
+//#endregion
+//#region src/rules/no-chain-state-updates.ts
+const rule$3 = {
+	meta: {
+		type: "suggestion",
+		docs: {
+			description: "Disallow chaining state changes in an effect.",
+			url: "https://react.dev/learn/you-might-not-need-an-effect#chains-of-computations"
+		},
+		schema: [],
+		messages: { avoidChainingStateUpdates: "Avoid chaining state changes. When possible, update \"{{state}}\" along with other relevant state simultaneously." }
+	},
+	create: (context) => ({ CallExpression: (node) => {
+		const effect = getEffect(context, node);
+		if (!effect || effect.cleanup) return;
+		const isSomeDepsState = effect.depsRefs.flatMap((ref) => getUpstreamRefs(context, ref)).some((ref) => isState(context, ref));
+		effect.fnRefs.filter((ref) => isSynchronous(ref.identifier, effect.fn)).filter((ref) => isStateSetterCall(context, ref)).forEach((ref) => {
+			const callExpr = getCallExpr(ref);
+			if (!callExpr) return;
+			const isSomeArgsState = getArgsUpstreamRefs(context, ref).some((ref) => isState(context, ref));
+			if (isSomeDepsState && !isSomeArgsState) {
+				const stateName = getStateName(context, ref);
+				if (!stateName) return;
+				context.report({
+					node: callExpr,
+					messageId: "avoidChainingStateUpdates",
+					data: { state: stateName }
+				});
+			}
+		});
+	} })
+};
+//#endregion
+//#region src/rules/no-derived-state.ts
+const rule$2 = {
+	meta: {
+		type: "suggestion",
+		docs: {
+			description: "Disallow storing derived state in an effect.",
+			url: "https://react.dev/learn/you-might-not-need-an-effect#updating-state-based-on-props-or-state"
+		},
+		schema: [],
+		messages: { avoidDerivedState: "Avoid storing derived state. Instead, compute \"{{state}}\" directly during render." }
+	},
+	create: (context) => ({ CallExpression: (node) => {
+		const effect = getEffect(context, node);
+		if (!effect || effect.cleanup) return;
+		effect.fnRefs.filter((ref) => isSynchronous(ref.identifier, effect.fn)).filter((ref) => isStateSetterCall(context, ref)).forEach((ref) => {
+			const callExpr = getCallExpr(ref);
+			if (!callExpr) return;
+			const stateName = getStateName(context, ref);
+			if (!stateName) return;
+			if (getArgsUpstreamRefs(context, ref).some((ref) => isState(context, ref) || isProp(context, ref))) context.report({
+				node: callExpr,
+				messageId: "avoidDerivedState",
+				data: { state: stateName }
+			});
+		});
+	} })
+};
+//#endregion
+//#region src/util/refs.ts
+const isRef = (context, ref) => someVariableInit(ref, (init) => init.type === "CallExpression" && isUseRef(context, init));
+const isRefCurrent = (ref) => {
+	const parent = getOutermostWrapper(ref.identifier).parent;
+	return parent.type === "MemberExpression" && parent.property.type === "Identifier" && parent.property.name === "current";
+};
+const isRefCall = (context, ref) => getSynchronousCallChain(context, ref).some((callChainRef) => isRefCurrent(callChainRef) || isRef(context, callChainRef));
+//#endregion
+//#region src/rules/no-pass-data-to-parent.ts
+const rule$1 = {
+	meta: {
+		type: "suggestion",
+		docs: {
+			description: "Disallow passing data to parents in an effect.",
+			url: "https://react.dev/learn/you-might-not-need-an-effect#passing-data-to-the-parent"
+		},
+		schema: [],
+		messages: {
+			avoidPassingDataToParentInComponent: "Avoid passing data to parents in an effect. Instead, fetch {{data}} in the parent and pass it down to {{name}} as a prop.",
+			avoidPassingDataToParentInHook: "Avoid passing data to parents in an effect. Instead, return {{data}} from {{name}}."
+		}
+	},
+	create: (context) => ({ CallExpression: (node) => {
+		const effect = getEffect(context, node);
+		if (!effect || effect.cleanup) return;
+		effect.fnRefs.filter((ref) => isSynchronous(ref.identifier, effect.fn)).filter((ref) => isPropCall(context, ref)).filter((ref) => !isRefCall(context, ref)).forEach((ref) => {
+			const callExpr = getCallExpr(ref);
+			if (!callExpr) return;
+			const dataArgs = getArgsUpstreamRefs(context, ref).filter((ref) => getUpstreamRefs(context, ref).length === 1).filter((ref) => {
+				const hookCall = getCallExpr(ref);
+				const isHook = (check) => Boolean(hookCall && check(context, hookCall));
+				return !isHook(isUseState) && !isHook(isUseContext) && !isContextObject(context, ref) && !isProp(context, ref) && !isHook(isUseRef) && !isRefCurrent(ref) && !isConstant(ref);
+			});
+			if (dataArgs.length === 0) return;
+			const containingNode = findEnclosingComponentOrHook(context, node);
+			const isInCustomHook = containingNode && isCustomHook(containingNode);
+			context.report({
+				node: callExpr,
+				messageId: isInCustomHook ? "avoidPassingDataToParentInHook" : "avoidPassingDataToParentInComponent",
+				data: {
+					data: dataArgs.map((r) => r.identifier.name).map((n) => `"${n}"`).join(" and "),
+					name: (() => {
+						const n = getComponentOrHookName(containingNode);
+						return n ? `"${n}"` : isInCustomHook ? "this custom hook" : "this component";
+					})()
+				}
+			});
+		});
+	} })
+};
+const isContextObject = (context, ref) => {
+	const identifier = ref.identifier;
+	const parent = identifier.parent;
+	return parent.type === "CallExpression" && parent.arguments.includes(identifier) && isUseContext(context, parent);
+};
+//#endregion
+//#region src/index.ts
+const plugin = {
+	meta: {
+		name: "react-you-might-not-need-an-effect",
+		version: "1.2.0"
+	},
+	rules: {
+		"no-derived-state": rule$2,
+		"no-chain-state-updates": rule$3,
+		"no-event-handler": rule$6,
+		"no-adjust-state-on-prop-change": rule$8,
+		"no-reset-all-state-on-prop-change": rule$7,
+		"no-pass-live-state-to-parent": rule$5,
+		"no-pass-data-to-parent": rule$1,
+		"no-external-store-subscription": {
+			meta: {
+				type: "suggestion",
+				docs: {
+					description: "Disallow subscribing to an external store in an effect.",
+					url: "https://react.dev/learn/you-might-not-need-an-effect#subscribing-to-an-external-store"
+				},
+				schema: [],
+				messages: { avoidExternalStoreSubscription: "Avoid using an effect to subscribe to an external store. Instead, use \"useSyncExternalStore\" to manage \"{{state}}\"." }
+			},
+			create: (context) => ({ CallExpression: (node) => {
+				const effect = getEffect(context, node);
+				if (!effect || !effect.cleanup) return;
+				const bodySetters = effect.fnRefs.filter((ref) => isSynchronous(ref.identifier, effect.fn)).filter((ref) => isStateSetterCall(context, ref));
+				if (bodySetters.length === 0) return;
+				const cleanupArg = effect.cleanup.argument;
+				const cleanupRefs = getDownstreamRefs(context, cleanupArg, { includeArguments: true });
+				const cleanupVars = /* @__PURE__ */ new Set();
+				for (const ref of cleanupRefs) for (const upRef of getUpstreamRefs(context, ref)) if (upRef.resolved) cleanupVars.add(upRef.resolved);
+				for (const ref of bodySetters) {
+					if (!getUpstreamRefs(context, ref).some((upRef) => upRef.resolved && cleanupVars.has(upRef.resolved))) continue;
+					const callExpr = getCallExpr(ref);
+					if (!callExpr) continue;
+					const stateName = getStateName(context, ref);
+					if (!stateName) continue;
+					context.report({
+						node: callExpr,
+						messageId: "avoidExternalStoreSubscription",
+						data: { state: stateName }
+					});
+				}
+			} })
+		},
+		"no-initialize-state": rule$4
+	}
+};
+const rules = (severity) => Object.fromEntries(Object.keys(plugin.rules).map((ruleName) => [`${plugin.meta.name}/${ruleName}`, severity]));
+const languageOptions = { parserOptions: { ecmaFeatures: { jsx: true } } };
+const flat = (severity, name) => ({
+	name: `${plugin.meta.name}/${name}`,
+	plugins: { [plugin.meta.name]: plugin },
+	languageOptions,
+	rules: rules(severity)
+});
+const legacy = (severity) => ({
+	plugins: [plugin.meta.name],
+	...languageOptions,
+	rules: rules(severity)
+});
+const pluginWithConfigs = Object.assign(plugin, { configs: {
+	recommended: flat("warn", "recommended"),
+	strict: flat("error", "strict"),
+	"legacy-recommended": legacy("warn"),
+	"legacy-strict": legacy("error")
+} });
+//#endregion
+export { pluginWithConfigs as default };
+
+//# sourceMappingURL=index.mjs.map

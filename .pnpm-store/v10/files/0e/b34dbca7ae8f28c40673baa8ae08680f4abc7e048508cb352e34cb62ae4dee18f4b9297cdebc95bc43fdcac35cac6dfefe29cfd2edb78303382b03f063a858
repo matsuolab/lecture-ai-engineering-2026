@@ -1,0 +1,3 @@
+import { Transformer } from 'unified';
+export declare const remarkLatexEnvironment: () => Transformer;
+//# sourceMappingURL=markdown.d.ts.map
