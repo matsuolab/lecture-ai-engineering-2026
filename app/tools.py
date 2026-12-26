@@ -1,3 +1,4 @@
+
 """第3回: エージェントに持たせるツール。
 
 ここに書いた関数の docstring と型ヒントが、そのままモデルへの「ツールの説明文」になる。
@@ -5,6 +6,7 @@
 """
 
 import json
+import random
 from functools import cache
 from pathlib import Path
 
@@ -81,6 +83,27 @@ def get_lecture_summary(lecture: int) -> str:
     return path.read_text(encoding="utf-8")
 
 
+def make_quiz(lecture: int) -> str:
+    """指定した回の用語から1つ選び、その意味を答える確認問題を作る。
+
+    「第2回の確認問題を出して」「第2回の用語を復習したい」のように、
+    利用者が特定の回の確認問題や復習を求めたときに使う。
+    指定した回に用語がない場合は、その旨を返す。
+    """
+    terms = [term for term in load_glossary() if term["lecture"] == lecture]
+    if not terms:
+        return f"第{lecture}回の用語が見つかりませんでした。"
+
+    term = random.choice(terms)
+    return json.dumps(
+        {
+            "question": f"「{term['term']}」の意味は？",
+            "answer": term["definition"],
+        },
+        ensure_ascii=False,
+    )
+
+
 def search_materials(query: str) -> str:
     """第1〜3回の本講義資料を検索し、関連ページの本文・タイトル・ページ番号を返す。
 
@@ -123,6 +146,6 @@ def search_graph(query: str) -> str:
     try:
         return json.dumps(search(query), ensure_ascii=False)
     except (ValueError, OSError, sqlite3.Error) as e:
-        return json.dumps({"error": str(e)}, ensure_ascii=False)
+        return json.dumps({"error": str(e), "results": []}, ensure_ascii=False)
     except APIError as e:
-        return json.dumps({"error": api_error_message(e.code)}, ensure_ascii=False)
+        return json.dumps({"error": api_error_message(e.code), "results": []}, ensure_ascii=False)

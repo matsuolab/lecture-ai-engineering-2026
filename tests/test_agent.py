@@ -13,7 +13,7 @@ from pydantic_ai.models.test import TestModel
 
 from app.agent import agent
 
-BASE_TOOLS = {"search_materials"}
+BASE_TOOLS = {"search_glossary", "get_lecture_summary", "make_quiz","search_materials"}
 
 
 def _parts(result, kind):
@@ -37,6 +37,18 @@ def test_base_tools_are_registered_and_called(monkeypatch):
     assert result.output
 
 
+def test_make_quiz_docstring_is_exposed_to_the_model():
+    model = TestModel(call_tools=[])
+    with agent.override(model=model):
+        agent.run_sync("第2回の確認問題を出して")
+
+    tools_seen = {tool.name: tool for tool in model.last_model_request_parameters.function_tools}
+    description = tools_seen["make_quiz"].description
+    assert "確認問題や復習を求めたときに使う" in description
+
+
+def test_glossary_result_reaches_the_model():
+    model = TestModel(call_tools=["search_glossary"])
 def test_material_result_reaches_the_model(monkeypatch):
     hit = {"page_id": "lec02-main-p052", "lecture": 2, "page": 52, "content": "元の重みは固定"}
     monkeypatch.setattr("app.retrieval.search", lambda *args, **kwargs: [hit])
