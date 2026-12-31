@@ -85,6 +85,12 @@ uv run python -m app.gate --stage 0                      # 段階0だけ（API�
 uv run --with mlflow==3.18.0 mlflow server --backend-store-uri sqlite:///.cache/mlflow/mlflow.db --port 5000
 ```
 
+## 第9回：open-quri を動かし、システムプロンプトを 1 か所変えて比べる
+
+演習・宿題の手順は [lectures/09/problem.md](lectures/09/problem.md)、結果の記入先は [lectures/09/answer.md](lectures/09/answer.md) です。
+
+第9回は、このリポジトリではなく [matsuolab/open-quri](https://github.com/matsuolab/open-quri) を Codespaces で動かします。教材のインデックスは配布した zip を使います。このリポジトリには、結果を書いた `answer.md` を提出します。
+
 ## 構成
 
 ```
